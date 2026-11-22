@@ -230,7 +230,6 @@ function RTS:CountBuildRows(sw, sh)
     while y + m.buildRowHeight <= limit do
         rows = rows + 1
         y = y + m.buildRowPitch
-        if rows >= 8 then break end
     end
     return math.max(1, rows)
 end

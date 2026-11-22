@@ -166,7 +166,7 @@ function RTS:QueueBuildOption(option)
     local carrier=self:GetCarrier(); if self.BlueEliminated or not shipAlive(carrier) then self:SetStatus("Cannot build: your station is destroyed",3); reject("BASE_DESTROYED"); return end
     if not self:IsBuildOptionUnlocked(option) then self:SetStatus("Tier "..option.tier.." locked for "..self:FormatTime(self:GetTierUnlockRemaining(option.tier)),2.5); reject("TIER_LOCKED"); return end
     local count=option.count or 1
-    if self:CountCommittedCombatants("BLUE")+count>self:GetFleetCap("BLUE") then self:SetStatus("Fleet cap reached",2); reject("FLEET_CAP"); return end
+    if self:CountCommittedCombatants("BLUE")+count>self:GetFleetCap("BLUE") or not self:HasShipCapacity(count) then self:SetStatus("Fleet cap reached",2); reject("FLEET_CAP"); return end
     if self.CommandPoints<option.cost then self:SetStatus("Insufficient command points",2); reject("INSUFFICIENT_CP"); return end
     if not self:CanProduceClass("BLUE",option.class,count,true) then self:SetStatus("Team limit reached (including queued ships)",3); reject(option.role=="support" and "TENDER_LIMIT" or "SUPERCAP_LIMIT"); return end
     local delivery
@@ -192,6 +192,7 @@ end
 
 function RTS:SpawnFriendly(option, spawned, job)
     local carrier=self:GetJobProductionAnchor(job) or self:GetCarrier(); if not shipAlive(carrier) then return false,spawned end
+    if not self:HasShipCapacity(option.count or 1) then return false,spawned end
     local class=tb.ShipClasses[option.class]; if class==nil or not class:isValid() then self:Log("Invalid build class: "..option.class); return false end
     local count=option.count or 1; spawned=spawned or {}; local failed=false; local wingLabel=count>1 and self:GetNextWingCallsign("BLUE") or nil
     local batch=job and job.spawnBatch
@@ -319,7 +320,7 @@ function RTS:GetProductionQueueStatus(kind, now, automatic)
     local waitingForCapacity=false
     if automatic and remaining<=0 then
         local cap=self:GetFleetCap(kind)
-        waitingForCapacity=self:CountFactionCombatants(kind)+(tonumber(count) or 1)>cap
+        waitingForCapacity=self:CountFactionCombatants(kind)+(tonumber(count) or 1)>cap or not self:HasShipCapacity(tonumber(count) or 1)
     end
     local active=0
     if not automatic and kind=="BLUE" then
@@ -352,7 +353,7 @@ function RTS:UpdateBuildQueue(now)
     for i=#self.BuildQueue,1,-1 do
         local current=self.BuildQueue[i]
         if current.started and now>=current.finishTime then
-            if self:CountFactionCombatants("BLUE")+(current.option.count or 1)>self:GetFleetCap("BLUE") then
+            if self:CountFactionCombatants("BLUE")+(current.option.count or 1)>self:GetFleetCap("BLUE") or not self:HasShipCapacity(current.option.count or 1) then
                 if current.blockedAt==nil then current.blockedAt=now end
                 if not current.fleetCapReported then current.fleetCapReported=true; self:EmitAIEvent("PRODUCTION",{action="BUILD_BLOCKED",producer="PLAYER",faction="BLUE",
                     jobId=current.id,class=current.option.class,count=current.option.count or 1,cost=current.option.cost,reason="FLEET_CAP",finishTime=current.finishTime},now) end
@@ -404,7 +405,7 @@ local function initializeSpawnedShip(self,ship)
 end
 
 function RTS:SpawnFactionUnit(className,anchor,team,prefix,waveNumber,unitIndex,offsetIndex,slot,total,nameOverride,batch,spawned,preferred)
-    if not shipAlive(anchor) or team==nil or not team:isValid() then return nil end
+    if not shipAlive(anchor) or team==nil or not team:isValid() or not self:HasShipCapacity(1) then return nil end
     local class=tb.ShipClasses[className]; if class==nil or not class:isValid() then self:Log("Invalid faction class: "..className); return nil end
     self.EnemySerial=self.EnemySerial+1; local serial=self.EnemySerial; local pos,orient=self:GetSpawnFrame(anchor,class,slot or 1,total or 1,batch,preferred)
     if pos==nil then return nil end

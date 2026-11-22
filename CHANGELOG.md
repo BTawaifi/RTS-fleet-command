@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.8
+
+- Open Fleet Command in a custom main menu with Escalation and access to the campaign room.
+- Fit six factions per doctrine page where screen space allows and let production display as many rows as fit above its footer.
+- Fixed Centaur and Scarab tender subsystem definitions to match their models.
+- Remove Ares from GTA and use Centaur tenders for GTA and both GTI factions and Scarab tenders for PVE and Hammer of Light.
+
+- Redistribute fleet capacity among surviving factions when a station is lost. Defeated factions' remaining ships retain their existing behavior and count toward the 480 live-ship limit.
+
+- Added the existing Fenris to NTF player and AI roster eligibility, using its shared price, tier and loadout.
+- Replaced deprecated button-control enum names with their supported equivalents, including the normal-control alias shown in the supplied P-key warning.
+- Divided the full 480-ship budget across 2-12 teams, including the observer, stations and maximum sentries. Remainder slots follow the fixed setup order so the maximum-upgrade total is exactly 480. Command 1 still adds eight mobile slots per team. Removed the former 64-ship ceiling and updated trace cap values to the computed allocation.
+- Added a 480-live-ship creation budget. Whole paid builds wait when room is unavailable; reinforcement abilities refuse before payment/cooldown; direct unit and sentry creation also check capacity.
+- Added contextual possession guidance that remains visible with F10 hints hidden. Paused guidance follows the existing resume/Esc rules.
+- Investigated repeated post-win restarts and capital movement/beam firing. No crash repair or steering rewrite is claimed; see IMPLEMENTATION_1.4.8.md for observations and remaining limits.
+- Removed Python test suites, pytest configuration and suite-dependent evaluators at the user's request. Retained runtime probes, their support tools and standalone source checks. Historical results and native probe blockers remain recorded.
+- Updated local version/install metadata. Fresh release archives have not been built or published.
+
 ## 1.4.7
 
 This release answers the player feedback on the Hard-Light thread: Shivan bombers

@@ -144,7 +144,7 @@ function RTS:UseReinforcementJump(kind)
     local a = self:GetFactionAbilityProfile(kind)
     local count=a.count or 1
     if a.kind~="reinforcement" or a.available==false then return false end
-    if self:CountCommittedCombatants(kind)+count > self:GetFleetCap(kind) then
+    if self:CountCommittedCombatants(kind)+count > self:GetFleetCap(kind) or not self:HasShipCapacity(count) then
         -- No cooldown: nothing was created, and a slot may open at any time.
         self:NoteAbilityRefusal(kind, "fleet cap reached")
         return false

@@ -224,7 +224,7 @@ function RTS:DrawPilotHUD(sw, sh)
         elseif self.ShowHotkeyHints~=false then
             hint('Use your FSO flight and weapon keys.')
         end
-        if self.ShowHotkeyHints~=false then hint(pilot.ToggleKey..' RETURN TO RTS | C: COMMAND YOUR WING') end
+        hint((self.Paused and 'ESC' or pilot.ToggleKey)..' RETURN TO RTS | C: COMMAND YOUR WING')
     end
     local bottom=sh-m.margin
     if hu and hu.getHUDGaugeHandle then
@@ -280,5 +280,20 @@ function RTS:DrawHintsNotice(sw,sh)
     if self.SetupActive or self.CinematicActive or self.ScenarioStartTime==nil then return end
     local m=self:GetUIMetrics(sw,sh)
     gr.setColor(190,215,225,255)
-    self:DrawCenteredTextClipped((self.Config.HotkeyHintsKey or 'F10'):gsub('-','+')..' SHOW/HIDE CONTROL HINTS',m.margin,sw-m.margin,sh-m.lineHeight-m.pad(4))
+    local notice=(self.Config.HotkeyHintsKey or 'F10'):gsub('-','+')..' SHOW/HIDE CONTROL HINTS'
+    if self.PossessedSignature~=nil then
+        notice=(self.Paused and 'ESC' or (self.Config.Pilot.ToggleKey or 'P'))..' RETURN TO RTS | '..notice
+    elseif self.GameStatus=='ACTIVE' and not self.PostBattleActive then
+        local ship=self:GetPrimarySelectedShip()
+        local withdrawal=shipValid(ship) and self.Withdrawals and self.Withdrawals[ship:getSignature()]
+        if shipAlive(ship) and self:IsPilotableShip(ship) and not ship:isDying()
+            and not (withdrawal and (withdrawal.inCorridor or withdrawal.departureStarted)) then
+            local name=self:TruncateToWidth(ship.Name,sw*.35)
+            local action=self.Paused and 'RESUME TO PILOT ' or ((self.Config.Pilot.ToggleKey or 'P')..' PILOT ')
+            notice=action..name..' | '..notice
+        else
+            notice='SELECT A FRIENDLY SHIP TO PILOT | '..notice
+        end
+    end
+    self:DrawCenteredTextClipped(notice,m.margin,sw-m.margin,sh-m.lineHeight-m.pad(4))
 end

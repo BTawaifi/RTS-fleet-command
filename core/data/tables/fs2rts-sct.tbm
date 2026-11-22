@@ -4,6 +4,7 @@ $On Game Init:
 [
     RTS = require "fs2rts"
     if type(RTS) ~= "table" then RTS = nil end
+    ui.MainHall.setMainhall("Fleet Command", true)
 ]
 
 $Application: FS2_Open

@@ -5,7 +5,7 @@
   "title": "FreeSpace RTS: Fleet Command",
   "type": "mod",
   "parent": "FS2",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "private": false,
   "stability": null,
   "description": "Command up to twelve independent fleets from FreeSpace 1, Silent Threat and FreeSpace 2. Choose GTA, PVN, GTVA, the Vasudan Empire, NTF, loyal or rogue GTI, Hammer of Light or Shivans, with faction rosters, command abilities, insignias and unique selectable colors. Build and direct fighters, bombers, escorts and capital ships from an RTS camera, or pilot them with native FSO controls. Includes the FS2 RTS - Escalation campaign. Requires retail FreeSpace 2 assets and upstream FreeSpace Open; MediaVPs are optional.",
@@ -18,8 +18,8 @@
   "screenshots": null,
   "attachments": [],
   "first_release": "2026-09-23",
-  "last_update": "2026-11-06",
-  "cmdline": "-nomovies -no_unfocused_pause -campaign FS2_RTS_Escalation -start_mission FS2_RTS_Escalation",
+  "last_update": "2026-11-22",
+  "cmdline": "-nomovies -no_unfocused_pause",
   "mod_flag": [
     "RTS-fleet-command",
     "MVPS"
@@ -35,7 +35,7 @@
       "dependencies": [
         {
           "id": "FSO",
-          "version": "26.0.1",
+          "version": ">=26.0.1",
           "packages": []
         }
       ],
@@ -48,9 +48,9 @@
           "dest": "",
           "checksum": [
             "sha256",
-            "7879d296a0d6d8dd34a78b807b7e12b11e5445fd3f9d2fb9f5a56b4b207ac1c5"
+            "79671adf7394f9d1ef8296d4db003d0d547cfa9a19184388affcf4158d9b4142"
           ],
-          "filesize": 12372522
+          "filesize": 12361205
         }
       ],
       "filelist": [
@@ -60,7 +60,7 @@
           "orig_name": "core.vp",
           "checksum": [
             "sha256",
-            "433ea0a4454c2f9e0841b45c10f1ca32bdbe38e941492a6c7071227a79187717"
+            "ae1124b5aaf45271976a8ec0eab442f90b2eabcec324f69e4aedc18dadbb67e7"
           ]
         }
       ],
@@ -75,7 +75,7 @@
       "dependencies": [
         {
           "id": "MVPS",
-          "version": "~4.7.0",
+          "version": ">=4.7.0",
           "packages": []
         }
       ],
@@ -88,9 +88,9 @@
           "dest": "",
           "checksum": [
             "sha256",
-            "fc60eb78bec11be8ef77d89d761b99b478152298b7e4a265e446e03c7a8ef231"
+            "eaad9f408022db843d34e54c5017e70a4eb87ee2081d18fc04fa51c26e9118df"
           ],
-          "filesize": 5140
+          "filesize": 5151
         }
       ],
       "filelist": [
