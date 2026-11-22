@@ -1,5 +1,5 @@
--- Production subroles and per-team limits. These never change a ship's strategic
--- role, price or native type; they only decide what a team may buy next.
+-- Production subroles, per-team limits and shared native ship capacity.
+-- Strategic roles, prices and native ship types remain owned by their existing rules.
 local RTS=require 'fs2rts_state'
 local U=require 'fs2rts_util'
 
@@ -14,6 +14,11 @@ local function countLiveRoleShips(self,kind,role)
             and self:GetProductionRole(ship.Class.Name)==role then count=count+1 end
     end
     return count
+end
+
+function RTS:HasShipCapacity(count)
+    local budget=limits(self).GlobalShipBudget or 480
+    return #mn.Ships+(count or 1)<=budget
 end
 
 function RTS:GetProductionRole(className)

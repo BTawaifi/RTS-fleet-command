@@ -4,9 +4,9 @@ Single-player fleet command with optional direct ship control. Requires retail F
 
 ## Launch
 
-Select **FreeSpace RTS: Fleet Command** in Knossos. The included campaign/mission is **FS2 RTS - Escalation**. Setup lets you choose 2–12 total teams (including yours), each independently choosing GTA, GTVA, PVN, Vasudan Empire, NTF, loyal GTI, rogue GTI, Hammer of Light, Shivans or **RANDOM**, plus difficulty, economy, station spacing and layout. Mirror factions remain separate hostile teams. The default Circle layout puts six stations on a hexagon and other counts on a regular polygon. Twelve is the practical ceiling based on early-fleet experiments; sustained late-game performance at that count is not established. Click **START ESCALATION** when ready. Fully exit and relaunch after installing script or mission updates.
+Select **FreeSpace RTS: Fleet Command** in Knossos. The Fleet Command main menu offers **Escalation** for a new battle, **Campaigns** to choose an installed campaign, and **Continue Campaign** to play the selected campaign. Escalation setup lets you choose 2–12 total teams (including yours), each independently choosing GTA, GTVA, PVN, Vasudan Empire, NTF, loyal GTI, rogue GTI, Hammer of Light, Shivans or **RANDOM**, plus difficulty, economy, station spacing and layout. Mirror factions remain separate hostile teams. The default Circle layout puts six stations on a hexagon and other counts on a regular polygon. Twelve is the practical ceiling based on early-fleet experiments; sustained late-game performance at that count is not established. Click **START ESCALATION** when ready. Fully exit and relaunch after installing script or mission updates.
 
-For a manual GitHub ZIP install, extract the player package into a new folder named `RTS-fleet-command-1.4.7` alongside FS2's retail assets. From the FS2 asset directory, launch your upstream FSO executable with `-mod RTS-fleet-command-1.4.7 -campaign FS2_RTS_Escalation -start_mission FS2_RTS_Escalation`. For optional MediaVPs, install the matching external pack first, then use `-mod RTS-fleet-command-1.4.7/mediavps,RTS-fleet-command-1.4.7,MediaVPs-directory`, replacing the last name with the actual pack folder. The optional patches must load before the core mod and MediaVPs. Configure resolution and window mode in your launcher.
+For a manual GitHub ZIP install, extract the player package into a new folder named `RTS-fleet-command-1.4.9` alongside FS2's retail assets. From the FS2 asset directory, launch your upstream FSO executable with `-mod RTS-fleet-command-1.4.9`. For optional MediaVPs, install the matching external pack first, then use `-mod RTS-fleet-command-1.4.9/mediavps,RTS-fleet-command-1.4.9,MediaVPs-directory`, replacing the last name with the actual pack folder. The optional patches must load before the core mod and MediaVPs. Configure resolution and window mode in your launcher.
 
 **START LAYOUT** cycles Circle, Star and Multiple Circles. Circle keeps the existing ring; Star alternates outer and inner stations; Multiple Circles creates two clusters, or three with nine or more teams. Small faction counts produce small clusters or pairs. **BASE DISTANCE** is the minimum separation for every layout; the map expands to fit. Layouts apply when you start, never during combat. Star and clustered starts offer different tactical positions; equal faction win rates on these layouts are not established.
 
@@ -51,7 +51,7 @@ When an AI station falls, a healthy armed cover wing or ship stays to retaliate 
 | M / K | Arm move / attack command |
 | C; Shift+C | Battle director; hide/show UI |
 | N | Toggle mission music |
-| P | Pilot the primary selected friendly movable ship; return to RTS |
+| P | Pilot an eligible selected friendly ship or return to RTS while running; Esc returns while paused |
 | F9 | Show/hide the labeled crew-cost estimates; hidden by default |
 | F10 | Toggle control hints on both RTS and pilot screens; off by default |
 
@@ -79,11 +79,29 @@ The pilot panel separates battery, weapon-cycle and targeting status. It shows b
 
 Control hints have their own panel below ship status. Flak keeps a suitable selected fighter/bomber target; otherwise it tracks nearby hostile fighters in its own reach and arc. It leads their motion, using the actual shell launch point and predicted burst distance. Your primary/secondary triggers still control firing; local flak aiming does not replace your selected ship target.
 
-Control hints are hidden initially; a visible **F10 SHOW/HIDE CONTROL HINTS** notice identifies the toggle. The preference carries between pilot/RTS views and mission restarts. During possession, FreeSpace's native directives panel shows the tactical task, target, movement point, distance, left/right and up/down steering angles, phase/posture and AI rationale. A yellow diamond marks the movement point or target when it is in view. Steering angles remain available when it is behind you. **AI WING ORDER** follows your wing's current assignment; **LAST AI ORDER** is the assignment captured when you took control. A prior manual command is labeled **YOUR ORDER**. Without an assignment, **SUGGESTED TASK** uses your selected hostile or an available hostile contact. These directives do not steer, fire or change your selected weapon target.
+Selecting an eligible friendly ship shows **P PILOT [ship name]** even with hints hidden; while paused it says **RESUME TO PILOT**. The pilot return instruction also stays visible: **P** while running, **Esc** while paused. Control hints are hidden initially; a visible **F10 SHOW/HIDE CONTROL HINTS** notice identifies the toggle. The preference carries between pilot/RTS views and mission restarts. During possession, FreeSpace's native directives panel shows the tactical task, target, movement point, distance, left/right and up/down steering angles, phase/posture and AI rationale. A yellow diamond marks the movement point or target when it is in view. Steering angles remain available when it is behind you. **AI WING ORDER** follows your wing's current assignment; **LAST AI ORDER** is the assignment captured when you took control. A prior manual command is labeled **YOUR ORDER**. Without an assignment, **SUGGESTED TASK** uses your selected hostile or an available hostile contact. These directives do not steer, fire or change your selected weapon target.
 
 The native pilot **C** menu opens the command list directly, bypassing the empty native **Wings** category. Its **All Fighters** broadcast is filtered to your logical wing, or your control group when the possessed hull is grouped. A command to an eligible member applies to that whole wing/group, including grouped capitals. If the hull belongs to multiple groups, the lowest-numbered group is used. The pilot panel names the command scope. Your own hull, stations, proxy and unrelated ships are protected. **Depart is disabled for broadcast recipients**; direct withdrawal from the RTS extraction controls is supported. Bases and the proxy cannot join control/logical groups. RTS and AI control regain ownership when possession ends. This uses upstream hooks and does not require dynamic native-wing extensions or engine changes.
 
 In Auto Mode, each build-row **AI** button asks the player-side director to save for and build that specific ship. One request can be active at a time; the request label/status appears below the build list, and **CANCEL REQUEST** cancels it. A full fleet cap delays the request, and urgent station defense may temporarily take production priority.
+
+Fleet capacity divides the full 480-ship budget among setup teams and recalculates among surviving factions as stations are lost. Teams earlier in the fixed setup order receive one extra mobile slot when the split has a remainder; caps differ by at most one ship at the same Command upgrade level. The maximum-upgrade allocation is 480, including stations, sentries and the observer. Mobile tenders count toward it; room is reserved separately for the observer, stations and fully upgraded sentries.
+
+| Teams | Normal mobile slots/team | With Command 1 | Total with maximum defenses |
+| --- | --- | --- | --- |
+| 2 | 222-223 | 230-231 | 480 |
+| 3 | 142-143 | 150-151 | 480 |
+| 4 | 102-103 | 110-111 | 480 |
+| 5 | 78-79 | 86-87 | 480 |
+| 6 | 62-63 | 70-71 | 480 |
+| 7 | 51-52 | 59-60 | 480 |
+| 8 | 42-43 | 50-51 | 480 |
+| 9 | 36-37 | 44-45 | 480 |
+| 10 | 30-31 | 38-39 | 480 |
+| 11 | 26-27 | 34-35 | 480 |
+| 12 | 22-23 | 30-31 | 480 |
+
+For example, 12 surviving factions have 30-31 mobile slots each with Command upgraded; after one is eliminated, the remaining 11 receive 34-35 each. Eliminated factions have no production allowance, but their surviving ships remain in combat and count toward the live limit. Completed paid builds wait if capacity is unavailable. Reinforcement abilities refuse before charging CP or starting cooldown when their whole wave cannot fit. The shared creation budget is 480 live ships. This bounds object count; sustained late-game performance remains unmeasured.
 
 Hover a build icon to see its role, guns, missile banks and ammunition. Interceptors, assault fighters, siege bombers and subsystem-suppression bombers use specialized missile profiles, and every Shivan bomber carries dedicated Shivan siege torpedoes (slow aspect-locking weapons, so protect the bomber through its approach). Player, AI and scripted reinforcements share the same profiles, and a profile weapon too bulky for a bank to hold one round is skipped in favor of the retail weapon. Fighters that carry a lighter missile than retail have proportionally smaller banks (for example a Perseus holds 44 Tempests rather than 160), so a bank's total damage stays near that of the missile it replaces (a few banks carry up to about 45% more).
 

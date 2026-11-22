@@ -47,9 +47,30 @@ end
 -- Effects read by the economy, fleet cap and build queue
 -- ---------------------------------------------------------------------------
 function RTS:GetFleetCap(kind)
-    local base = kind == "BLUE" and self.Config.Economy.FleetCap or (self.Config.AI.FleetCap or 64)
-    if self:GetUpgradeLevel(kind, "command") >= 1 then base = base + (cfg(self).FleetCapBonus or 0) end
-    return base
+    local station=cfg(self)
+    local bonus=station.FleetCapBonus or 0
+    local sentries=station.Sentries or {}
+    local tracks=station.Tracks or {}
+    local defenseLevels=#((tracks.defenses or {}).costs or {})
+    local commandLevels=#((tracks.command or {}).costs or {})
+    local sentryReserve=(sentries.Cap or 6)+(sentries.CapBonus or 0)*(defenseLevels+(commandLevels>=2 and 1 or 0))
+    local keys=self:GetFactionKeys()
+    local teams=0
+    local index=nil
+    for _,key in ipairs(keys) do
+        if self.SetupActive or not self:IsFactionEliminated(key) then
+            teams=teams+1
+            if key==kind then index=teams end
+        end
+    end
+    if index==nil then return 0 end
+    local budget=(self.Config.FleetLimits or {}).GlobalShipBudget or 480
+    -- Reserve the observer and surviving factions' stations and maximum sentries.
+    local mobileBudget=math.max(0,budget-1-teams*(1+sentryReserve))
+    local maximum=math.floor(mobileBudget/teams)
+    if index<=mobileBudget%teams then maximum=maximum+1 end
+    if self:GetUpgradeLevel(kind,"command")<1 then return math.max(0,maximum-bonus) end
+    return maximum
 end
 
 function RTS:GetIncomeMultiplier(kind)

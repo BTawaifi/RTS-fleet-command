@@ -126,7 +126,7 @@ function RTS:EnterPilotFromSelection()
         for _,ship in ipairs(self:GetSelectedShips()) do if self:IsPilotableShip(ship) then candidate=ship; break end end
     end
     if candidate==nil then
-        self:SetStatus("PILOT: select a friendly fighter or bomber",3)
+        self:SetStatus("PILOT: select a friendly movable ship",3)
         return false
     end
     return self:StartPilotMode(candidate)

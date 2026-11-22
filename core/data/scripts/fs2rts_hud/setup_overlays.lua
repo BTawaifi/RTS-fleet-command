@@ -30,7 +30,7 @@ function RTS:DrawSetupOverlay(sw,sh)
     row("distance","BASE DISTANCE",dist.name.." // "..tostring(math.floor((dist.distance or 18000)/1000)).." km","Minimum distance between command stations.")
     row("economy","ECONOMY",eco.name,"Starting command points and passive income.")
 
-    local keys=self:GetFactionKeys(); local pageSize=math.max(1,math.min(5,math.floor((h-418)/44)))
+    local keys=self:GetFactionKeys(); local pageSize=math.max(1,math.min(6,math.floor((h-418)/44)))
     self.SetupFactionPageSize=pageSize
     local pages=math.max(1,math.ceil(#keys/pageSize))
     local page=math.min(math.max(1,self.SetupFactionPage or 1),pages); self.SetupFactionPage=page

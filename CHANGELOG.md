@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.4.9
+
+This update follows up on player feedback about the menus, faction rosters, and larger battles.
+
+### Main menu and interface
+
+- Fleet Command opens to a new main menu. Choose **Escalation** for a new battle or **Campaigns** to select an installed campaign, then **Continue Campaign** to play it.
+- At 720p and above, all 12 factions fit on two doctrine pages. The build list uses the panel space available and can display more than eight ships per page on taller layouts.
+- Select an eligible friendly ship to see the **P** prompt, including when F10 hints are hidden. During possession, the return prompt shows **P** while running and **Esc** while paused.
+- Fixed the deprecated FreeSpace Open control warning that could appear when pressing **P**.
+
+### Faction rosters
+
+- Removed the Ares from GTA and added the missing Fenris to NTF.
+- GTA and both GTI factions use Centaur tenders. The Parliamentary Vasudan Empire and Hammer of Light use Scarab tenders.
+- Corrected the Centaur and Scarab subsystem definitions to match their models. This fixes the reported Centaur spawn crash.
+
+### Large battles
+
+- A 480-ship budget covers the observer, stations, sentries, and mobile ships. As factions lose stations, the mobile allowance is recalculated among survivors. With Command upgraded, 12 factions get 30–31 mobile slots each. At 11 factions that becomes 34–35.
+- Defeated fleets can keep fighting and still count toward the live limit. Paid builds wait until the whole wing fits. Reinforcement abilities check for room before charging command points or starting cooldown.
+
+### Open reports
+
+- The crash after winning and clicking **Restart** remains under investigation. Controlled restart checks completed without reproducing it.
+- Reports of destroyers banking away or failing to fire beams remain under investigation.
+- The new menu and fleet-cap redistribution still need a full in-game playthrough.
+
+### Manual install
+
+Use the folder name `RTS-fleet-command-1.4.9` in your `-mod` command line. Remove `-start_mission FS2_RTS_Escalation` from old shortcuts to reach the new menu. Fully exit FreeSpace Open before switching versions.
+
 ## 1.4.7
 
 This release answers the player feedback on the Hard-Light thread: Shivan bombers

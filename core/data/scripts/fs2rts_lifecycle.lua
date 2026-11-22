@@ -195,13 +195,13 @@ function RTS:SetRTSInputMode()
     -- Keep native button actions (weapon cycling, target commands, etc.) from
     -- leaking through while the mouse is being used as an RTS cursor. Continuous
     -- fire bindings are additionally neutralized by DisarmObserverWeapons().
-    self:SetButtonControlMode(LUA_OVERRIDE_BUTTON_CONTROL)
+    self:SetButtonControlMode(BUTTON_CONTROL_LUA_OVERRIDE)
     -- Still every frame: this drops button presses accumulated since last frame.
     if self.ControlInfo ~= nil then self.ControlInfo.clearLuaButtonInfo() end
 end
 
 function RTS:SetPilotInputMode()
-    self:SetButtonControlMode(NORMAL_BUTTON_CONTROLS)
+    self:SetButtonControlMode(BUTTON_CONTROL_NORMAL)
 end
 
 function RTS:DisarmObserverWeapons()
@@ -618,7 +618,7 @@ function RTS:Shutdown()
     self.PossessedSignature=nil
     gr.setCamera(); mn.runSEXP("(reset-time-compression)")
     self.TimeScale=1; self.LastNonZeroTimeScale=1
-    ba.setButtonControlMode(NORMAL_BUTTON_CONTROLS); self.ButtonControlMode=nil
+    ba.setButtonControlMode(BUTTON_CONTROL_NORMAL); self.ButtonControlMode=nil
     if self.ControlInfo~=nil and self.PreviousAllButtonPolling~=nil then self.ControlInfo.AllButtonPolling=self.PreviousAllButtonPolling end
     self.PreviousAllButtonPolling=nil
     if self.PreviousMouseControl~=nil then io.MouseControlStatus=self.PreviousMouseControl end

@@ -41,4 +41,102 @@ $Subsystem: turret02a,5,1.0
 $Subsystem: turret03a,5,1.0
 	$Default PBanks: ( "" )
 
+$Name: RTS Centaur Tender
+$Short name: Centaur
+$Species: Terran
++Tech Description:
+XSTR("A mobile field workshop. Repairs and ammunition consume command points. Two service slots; counts against the fleet cap.", -1)
+$end_multi_text
+$POF file: support01.pof
+$Detail distance: (0, 130, 250, 800)
+$ND: 236 227 89
+$ND: 199 186 52
+$Show damage: YES
+$Density: 1
+$Damp: 0.2
+$Rotdamp: 0.3
+$Max Velocity: 0.0, 0.0, 70.0
+$Rotation time: 3.0, 3.0, 3.0
+$Rear Velocity: 0.0
+$Forward accel: 2.0
+$Forward decel: 0.25
+$Slide accel: 0.0
+$Slide decel: 0.0
+$Expl inner rad: 100.0
+$Expl outer rad: 200.0
+$Expl damage: 100.0
+$Expl blast: 4000.0
+$Expl Propagates: NO
+$Shockwave Speed: 0.0
+$Default PBanks: ()
+$Default SBanks: ()
+$SBank Capacity: ()
+$Shields: 1000
+$Shield Color: 100 100 255
+$Power Output: 1.0
+$Max Oclk Speed: 100.0
+$Max Weapon Eng: 0.0
+$Hitpoints: 1200
+$Flags: ( "freighter" "in tech database" "generate icon" )
+$AI Class: Captain
+$Afterburner: NO
+$Countermeasures: 0
+$Scan time: 2000
+$EngineSnd: 136
+$Closeup_pos: 0.0, 1.0, -29
+$Closeup_zoom: 0.7
+$Score: 15
+$Subsystem: communication, 30, 0.0
+$Subsystem: engines, 20, 0.0
+$Subsystem: sensors, 10, 0.0
+
+$Name: RTS Scarab Tender
+$Short name: Scarab
+$Species: Vasudan
++Tech Description:
+XSTR("A mobile field workshop. Repairs and ammunition consume command points. Two service slots; counts against the fleet cap.", -1)
+$end_multi_text
+$POF file: support02.pof
+$Detail distance: (0, 130, 250, 800)
+$ND: 74 241 82
+$ND: 41 202 46
+$Show damage: YES
+$Density: 1
+$Damp: 0.2
+$Rotdamp: 0.3
+$Max Velocity: 0.0, 0.0, 70.0
+$Rotation time: 3.0, 3.0, 3.0
+$Rear Velocity: 0.0
+$Forward accel: 2.0
+$Forward decel: 0.25
+$Slide accel: 0.0
+$Slide decel: 0.0
+$Expl inner rad: 100.0
+$Expl outer rad: 200.0
+$Expl damage: 100.0
+$Expl blast: 4000.0
+$Expl Propagates: NO
+$Shockwave Speed: 0.0
+$Default PBanks: ()
+$Default SBanks: ()
+$SBank Capacity: ()
+$Shields: 1000
+$Shield Color: 100 255 100
+$Power Output: 1.0
+$Max Oclk Speed: 100.0
+$Max Weapon Eng: 0.0
+$Hitpoints: 1200
+$Flags: ( "freighter" "in tech database" "generate icon" )
+$AI Class: Captain
+$Afterburner: NO
+$Countermeasures: 0
+$Scan time: 2000
+$EngineSnd: 137
+$Closeup_pos: 0.0, 1.0, -37
+$Closeup_zoom: 0.5
+$Score: 10
+$Subsystem: communication, 10, 0.0
+$Subsystem: engines, 30, 0.0
+$Subsystem: sensors, 10, 0.0
+
 #End

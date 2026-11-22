@@ -36,7 +36,7 @@ return {
     FactionProfiles = {
         GTA = { label="GTA", name="Galactic Terran Alliance", species="TERRAN", insignia="rts-faction-gta", rosters={"BlueRoster"},
             doctrine="Great War fleet: affordable massed escorts",
-            classes={"GTF Ulysses","GTF Hercules","GTF Apollo","GTF Valkyrie","GTF Ares","GTB Athena","GTB Medusa","GTB Ursa","GTC Fenris","GTC Leviathan","GTD Orion"},
+            classes={"GTF Ulysses","GTF Hercules","GTF Apollo","GTF Valkyrie","GTB Athena","GTB Medusa","GTB Ursa","GTC Fenris","GTC Leviathan","GTD Orion"},
             abilityKey="BLUE", ability={name="ORBITAL STRIKE"} },
         PVN = { label="PVN", name="Parliamentary Vasudan Navy", species="VASUDAN", insignia="rts-faction-pvn", rosters={"GoldRoster"},
             doctrine="Great War fleet: resilient strike wings",
@@ -52,7 +52,7 @@ return {
             abilityKey="GOLD", ability={name="REINFORCEMENT JUMP"} },
         NTF = { label="NTF", name="Neo-Terran Front", species="TERRAN", insignia="rts-faction-ntf", rosters={"BlueRoster"},
             doctrine="Terran insurgency: rapid fighter interception",
-            classes={"GTF Myrmidon","GTF Hercules Mark II","GTF Loki","GTF Perseus","GTF Ulysses","GTB Artemis","GTB Medusa","GTC Aeolus","GTC Leviathan","GTCv Deimos","GTD Orion","NTF Boadicea","NTF Iceni"},
+            classes={"GTF Myrmidon","GTF Hercules Mark II","GTF Loki","GTF Perseus","GTF Ulysses","GTB Artemis","GTB Medusa","GTC Fenris","GTC Aeolus","GTC Leviathan","GTCv Deimos","GTD Orion","NTF Boadicea","NTF Iceni"},
             ability={kind="surge",name="RAIDER SCREEN",roles={fighter=true},cost=750,cooldown=180,radius=6000,speedMultiplier=1.60,seconds=20} },
         GTI_LOYAL = { label="GTI LOYAL", name="Galactic Terran Intelligence - Loyalists", species="TERRAN", insignia="rts-faction-gti", rosters={"BlueRoster"},
             doctrine="Special operations: precise fire support",
@@ -476,7 +476,6 @@ return {
     Economy = {
         StartingCommandPoints = 1800,
         PassiveIncomePerSecond = 10,
-        FleetCap = 64,
         StrikeWingSize = 4,
         WingBuildTimeMultiplier = 1.65,
     },
@@ -485,6 +484,7 @@ return {
     -- active or queued supercap; the AI buys CorvettesPerDestroyer corvettes per
     -- destroyer. CorvetteClasses are the only capital hulls counted as corvettes.
     FleetLimits = {
+        GlobalShipBudget = 480,
         SupercapsPerTeam = 1,
         CorvettesPerDestroyer = 2,
         CorvetteClasses = { "GTCv Deimos", "GVCv Sobek", "SCv Moloch" },
@@ -502,7 +502,9 @@ return {
     FieldSupport = {
         Cost = 1800, BuildSeconds = 30, MaxPerTeam = 2, Slots = 2,
         StandOff = 120, ArrivalRadius = 220,
-        Classes = { TERRAN = "RTS Terran Tender", VASUDAN = "RTS Vasudan Tender", SHIVAN = "RTS Shivan Tender" },
+        Classes = { TERRAN = "RTS Terran Tender", VASUDAN = "RTS Vasudan Tender", SHIVAN = "RTS Shivan Tender",
+            GTA = "RTS Centaur Tender", GTI_LOYAL = "RTS Centaur Tender",
+            GTI_ROGUE = "RTS Centaur Tender", PVE = "RTS Scarab Tender", HOL = "RTS Scarab Tender" },
         -- A tender docks physically (ORDER_DOCK) with ships whose model has a rearm
         -- docking bay; if it has not docked within Seek.DockSeconds of coming within
         -- Seek.DockApproachRange of the ship, or either model has no bay, it serves from
@@ -1013,7 +1015,6 @@ desc = { "+15% CP income", "Builds 20% faster", "+30% CP income, second build la
         HeavyCapitalSavingSeconds = 900,
         JuggernautSavingSeconds = 600,
         StrategicOrderInterval = 2.0,
-        FleetCap = 64,
         StationDefenseRadius = 5600,
         LocalEngageRadius = 3600,
         StartingCPScale = 0.92,

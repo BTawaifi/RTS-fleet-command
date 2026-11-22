@@ -22,10 +22,11 @@ end
 function RTS:GetFieldTenderOption(kind)
     local c=settings(self)
     local classes=c.Classes or {}
-    local className=classes[self:GetFactionSpecies(kind)] or classes.TERRAN
+    local className=classes[self:GetFactionChoice(kind)] or classes[self:GetFactionSpecies(kind)] or classes.TERRAN
     local class=className and tb.ShipClasses[className]
     if not class or not class:isValid() or not (self.ShipCostMap and self.ShipCostMap[className]) then return nil end
-    return {class=className,label='Field tender',role='support',tier=1,count=1,cost=c.Cost,time=c.BuildSeconds}
+    return {class=className,label=(className=='RTS Centaur Tender' and 'Centaur tender')
+        or (className=='RTS Scarab Tender' and 'Scarab tender') or 'Field tender',role='support',tier=1,count=1,cost=c.Cost,time=c.BuildSeconds}
 end
 
 function RTS:CountFieldTenders(kind,includeQueued)

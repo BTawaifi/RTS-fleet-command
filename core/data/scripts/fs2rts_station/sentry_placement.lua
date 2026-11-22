@@ -54,6 +54,7 @@ function RTS:SentryAimVector(kind, pos)
 end
 
 function RTS:CreateSentry(kind, option, pos, free)
+    if not self:HasShipCapacity(1) then return nil end
     local station=self:GetFactionCommandShip(kind)
     -- station.Orientation is read below and CreateSentry is reached from three
     -- call sites (the free path, the build-completion path, and the AI), only
@@ -170,6 +171,7 @@ end
 function RTS:PlaceSentry(kind, option, pos, free)
     if self.AftermathActive then return nil end
     local reason = self:CheckSentrySpot(kind, pos, nil, option)
+    if reason == nil and not self:HasShipCapacity(1) then reason = "Ship capacity reached" end
     if reason == nil and self:GetSentrySlotCount(kind) >= self:GetSentryCap(kind) then reason = "Sentry cap reached" end
     if reason == nil and not free and self:GetCurrentEscalationTier() < option.tier then reason = "Needs escalation tier " .. option.tier end
     if reason == nil and not free and not self:SpendFactionCP(kind, option.cost) then reason = "Insufficient command points" end
