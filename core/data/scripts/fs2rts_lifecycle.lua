@@ -332,8 +332,12 @@ function RTS:CreateOptionalAsteroidField()
         end
     end
     if #stations<2 then return end
+    self:CreateAsteroidField(stations,stationReach,self:GetCommandArenaHalfExtent()-600)
+end
 
-    local extent=self:GetCommandArenaHalfExtent()-600
+-- Fills the area within `extent` metres of the origin with rocks. `stations` lists {position, clearance} circles
+-- that stay clear of rocks and `stationReach` is the farthest of them from the origin.
+function RTS:CreateAsteroidField(stations,stationReach,extent)
     local outerStart=clamp((stationReach+1000)/extent,0.73,0.92)
     local inner={0.05,0.45}
     local flank={0.38,math.max(0.77,outerStart)}

@@ -121,7 +121,7 @@ function RTS:DrawFleetLifeOverlay(sw,sh)
                 self.EnvironmentButtonRects.fog=fogRect
                 self.EnvironmentButtonRects.asteroids=rockRect
             end
-            local help=self.SetupActive and 'Nebula limits contacts. Asteroids provide cover in battle lanes.' or 'Terrain is chosen before the battle starts.'
+            local help=self.SetupActive and (self.Sandbox and 'Fog limits how far ships see. Asteroids fill the battlefield.' or 'Nebula limits contacts. Asteroids provide cover in battle lanes.') or 'Terrain is chosen before the battle starts.'
             gr.setColor(145,175,190,255); self:DrawCenteredTextClipped(help,x+12,x+w-12,y+76)
         end
         for index,kind in ipairs({'music','backdrop'}) do
