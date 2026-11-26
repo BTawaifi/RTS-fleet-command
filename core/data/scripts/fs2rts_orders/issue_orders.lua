@@ -148,14 +148,24 @@ function RTS:UpdateAttackFormations(now,force)
     end
 end
 
+-- True when every selected ship other than the target is a field tender, so a guard click on a friendly
+-- ship still means "tend that ship". With any other ship selected, a tender guards like the rest.
+local function selectionIsOnlyTenders(self, ships, target)
+    for _, ship in ipairs(ships) do
+        if ship ~= target and not self:IsFieldTender(ship) then return false end
+    end
+    return true
+end
+
 function RTS:IssueGuard(target)
     local ships = self:GetSelectedFriendlyShips()
     if #ships == 0 or not self:IsFriendly(target) then return end
     local targetSig = target:getSignature()
     local now, supplied = mn.getMissionTime(), 0
+    local onlyTenders = selectionIsOnlyTenders(self, ships, target)
     for _, ship in ipairs(ships) do
         if ship ~= target then
-            if self:TrySupply(ship, target, now) then
+            if (onlyTenders or not self:IsFieldTender(ship)) and self:TrySupply(ship, target, now) then
                 supplied = supplied + 1
             else
                 self:SetUserOrder(ship, { kind = "guard", targetSignature = targetSig })
