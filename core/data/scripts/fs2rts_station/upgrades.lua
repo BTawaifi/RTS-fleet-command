@@ -162,12 +162,24 @@ function RTS:ApplyStationDefenseProgression(kind,level)
             end
             -- The anti-fighter interceptor mounts unlock with the base guns, not with the beams.
             local list=(hasBeam and not hasScreen) and beams or guns
-            list[#list+1]=turret
+            list[#list+1]=i
         end
     end
     local activeGuns=level==1 and math.ceil(#guns/2) or level>=2 and #guns or 0
-    for i,turret in ipairs(guns) do turret.TurretLocked=i>activeGuns end
-    for _,turret in ipairs(beams) do turret.TurretLocked=level<3 end
+    local locked={}
+    for i,index in ipairs(guns) do
+        local isLocked=i>activeGuns
+        station[index].TurretLocked=isLocked
+        locked[index]=isLocked or nil
+    end
+    for _,index in ipairs(beams) do
+        station[index].TurretLocked=level<3
+        locked[index]=level<3 or nil
+    end
+    self.StationUpgradeLockedTurrets=self.StationUpgradeLockedTurrets or {}
+    local signature=station:getSignature()
+    self.StationUpgradeLockedTurrets[signature]={name=station.Name,indices=locked}
+    if self.SubsystemSight then self.SubsystemSight[signature]=nil end
 end
 
 -- Returns the next level's info plus a reason string when it can't be bought.

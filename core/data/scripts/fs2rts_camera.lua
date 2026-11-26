@@ -239,6 +239,7 @@ function RTS:StartIntroCinematic()
 
     self:CreateIntroScene()
     self.CinematicActive = true
+    self.IntroCinematicClean = false
     self.CinematicElapsed = 0
     self.CinematicShotIndex = 1
     self.CinematicTailHold = nil
@@ -390,6 +391,7 @@ function RTS:UpdateIntroCinematic(dt)
 end
 
 function RTS:DrawCinematicOverlay(sw, sh)
+    if self.IntroCinematicClean then return end
     local cfg = self.Config.Cinematic or {}
     local m = self:GetUIMetrics(sw, sh)
     local edge = m.pad(40)
@@ -463,8 +465,9 @@ end
 function RTS:StopBattleCam()
     if not self.BattleCamActive then return end
     local ship=self.BattleCamSignature and self:FindShipBySignature(self.BattleCamSignature)
-    if shipValid(ship) then self.CameraFocus=copyVec(ship.Position) end
+    if self:IsSelectableShip(ship) then self.CameraFocus=copyVec(ship.Position) end
     self.BattleCamActive=false; self.BattleCamSignature=nil; self.BattleCamTargetSignature=nil
+    self.BattleCamClean=false; self.BattleCamZoom=nil; self.HealthButtonRect=nil
     self.FollowZoom=1.0; self.FollowYawOffset=0; self.FollowPitchOffset=0.22
     gr.setCamera(self.Camera); self:UpdateCameraTransform(); self:SetStatus("Tactical camera",1.5)
 end
@@ -476,10 +479,10 @@ function RTS:PickBattleCamTarget()
         return attacker.Position:getDistance(target.Position)-(attacker.Radius or 0)-(target.Radius or 0)<=self:GetShipWeaponRange(attacker)
     end
     for _,ship in ipairs(self:GetShipList()) do
-        if shipAlive(ship) and ship.Name~=self.Config.ObserverShip and not self:IsCommandStation(ship) and not self:IsStaticDefense(ship) then
+        if shipAlive(ship) and self:IsSelectableShip(ship) and not self:IsCommandStation(ship) and not self:IsStaticDefense(ship) then
             local hull=ship.HitpointsMax>0 and ship.HitpointsLeft/ship.HitpointsMax or 1
             local id=ship:getSignature(); local hit=activity[id]; local recentHit=hit and hit.hostileTime and now-hit.hostileTime<=8
-            local target=shipAlive(ship.Target) and ship.Target or nil
+            local target=shipAlive(ship.Target) and self:IsSelectableShip(ship.Target) and ship.Target or nil
             local attacking=target~=nil and self:AreEnemies(ship,target) and inReach(ship,target)
             local targeters=(self.AITargetedBy or {})[id]; local underFire=false
             local incoming,bestDistance=nil,math.huge
@@ -487,7 +490,7 @@ function RTS:PickBattleCamTarget()
                 for faction,ships in pairs(targeters) do
                     if faction~=self:GetFactionKey(ship) then
                         for _,attacker in pairs(ships) do
-                            if shipAlive(attacker) and self:AreEnemies(ship,attacker) and inReach(attacker,ship) then
+                            if shipAlive(attacker) and self:IsSelectableShip(attacker) and self:AreEnemies(ship,attacker) and inReach(attacker,ship) then
                                 underFire=true
                                 local distance=ship.Position:getDistance(attacker.Position)
                                 if distance<bestDistance then incoming,bestDistance=attacker,distance end
@@ -512,7 +515,7 @@ function RTS:UpdateBattleCam()
     if self.PostBattleActive then self:StopBattleCam() return end
     local cfg=self.Config.BattleCam or {}
     local ship=self.BattleCamSignature and self:FindShipBySignature(self.BattleCamSignature)
-    if not shipAlive(ship) or self:UINow()>=self.BattleCamShotUntil then
+    if not shipAlive(ship) or not self:IsSelectableShip(ship) or self:UINow()>=self.BattleCamShotUntil then
         local target
         ship,target=self:PickBattleCamTarget()
         if ship==nil then self:StopBattleCam() return end
@@ -522,40 +525,53 @@ function RTS:UpdateBattleCam()
         self.BattleCamShotStart=self:UINow(); self.BattleCamYawStart=math.random()*math.pi*2
         self.FollowZoom=0.8+math.random()*0.4; self.FollowPitchOffset=-0.25+math.random()*0.7
     end
+    if self.BattleCamZoom then self.FollowZoom=self.BattleCamZoom end
     self.FollowYawOffset=self.BattleCamYawStart+(self:UINow()-self.BattleCamShotStart)*(cfg.OrbitRadiansPerSecond or 0.12)
     local target=self.BattleCamTargetSignature and self:FindShipBySignature(self.BattleCamTargetSignature)
-    if not shipValid(target) or not self:AreEnemies(ship,target) then target=nil end
+    if not self:IsSelectableShip(target) or not self:AreEnemies(ship,target) then target=nil end
     self:UpdateFollowCamera(ship,target)
 end
 
+function RTS:ZoomBattleCam(delta)
+    local scale=self.Config.Camera.ZoomFactor
+    self.BattleCamZoom=math.max(.10,math.min(8,(self.BattleCamZoom or self.FollowZoom or 1)*scale^delta))
+    self:UpdateBattleCam()
+end
+
 function RTS:DrawBattleCamOverlay(sw, sh)
+    self.HealthButtonRect=nil
+    if self.BattleCamClean then
+        self:DrawBattleCamHealth(sw,sh)
+        return
+    end
     local m=self:GetUIMetrics(sw,sh)
     local edge=m.pad(40)
     local bar=math.max(60,math.floor(sh*0.10))
     gr.setColor(0,0,0,255); gr.drawRectangle(0,0,sw,bar,true); gr.drawRectangle(0,sh-bar,sw,sh,true)
     local ship=self.BattleCamSignature and self:FindShipBySignature(self.BattleCamSignature)
-    if shipValid(ship) then
+    if self:IsSelectableShip(ship) then
         local target=self.BattleCamTargetSignature and self:FindShipBySignature(self.BattleCamTargetSignature)
-        local title=ship.Name..(shipValid(target) and ('  VS  '..target.Name) or '')
+        local title=ship.Name..(self:IsSelectableShip(target) and ('  VS  '..target.Name) or '')
         gr.setColor(220,238,245,255); self:DrawCenteredTextClipped(title,edge,sw-edge,sh-bar+m.pad(14))
         gr.setColor(120,205,225,255); self:DrawCenteredTextClipped(ship.Class.Name.."  //  "..tostring(self:GetFactionKey(ship) or ""),edge,sw-edge,sh-bar+m.pad(34))
     end
     local key=tostring((self.Config.HomeworldControls or {}).Cinematic or "C")
     gr.setColor(115,135,145,210)
-    self:DrawCenteredTextClipped("CINEMATIC: DIRECTOR  //  "..key.." OR CLICK TO RETURN  //  SHIFT+"..key.." HIDE UI",edge,sw-edge,math.floor(bar/2)-6)
+    self:DrawCenteredTextClipped("WHEEL: ZOOM  //  "..key.." TO RETURN  //  SHIFT+"..key.." HIDE TEXT  //  F8 HEALTH",edge,sw-edge,math.floor(bar/2)-6)
+    self:DrawBattleCamHealth(sw,sh)
 end
 
 function RTS:ExitFollowMode(message)
     if self.FollowSignature == nil then return end
     local followed = self:FindShipBySignature(self.FollowSignature)
-    if shipValid(followed) then self.CameraFocus = copyVec(followed.Position) end
+    if self:IsSelectableShip(followed) then self.CameraFocus = copyVec(followed.Position) end
     self.FollowSignature=nil; self.FollowZoom=1.0; self.FollowYawOffset=0; self.FollowPitchOffset=0.22; self.FollowOrbitDrag=nil
     gr.setCamera(self.Camera); self:UpdateCameraTransform()
     if message then self:SetStatus(message,2) end
 end
 
 function RTS:StartFollowMode(ship)
-    if not shipValid(ship) or ship.Name == self.Config.ObserverShip then return end
+    if not self:IsSelectableShip(ship) then return end
 
     self.FollowSignature = ship:getSignature()
     self.FollowZoom = 1.0
@@ -570,7 +586,9 @@ function RTS:UpdateFollowCamera(ship,target)
     local radius=30; if ship.Class and ship.Class.Model then radius=math.max(1,ship.Class.Model.Radius) end
     local c=self.Config.Camera
     local baseDistance=math.max(c.FollowMinDistance or 180,radius*(c.FollowRadiusMultiplier or 3.2))
+    local manualZoom=self.BattleCamActive and self.BattleCamZoom~=nil
     local distance=baseDistance*self.FollowZoom
+    if manualZoom then distance=math.max(radius*1.15,distance) end
     local o=ship.Orientation; local forward=o:getFvec(); local up=o:getUvec(); local right=o:getRvec()
     local yaw=self.FollowYawOffset or 0; local pitch=self.FollowPitchOffset or 0.22
     local cy,sy=math.cos(yaw),math.sin(yaw); local cp,sp=math.cos(pitch),math.sin(pitch)
@@ -578,7 +596,7 @@ function RTS:UpdateFollowCamera(ship,target)
     local offset = horizontal * (distance*cp) + up * (distance*sp)
     local focus=ship.Position
     local lookAt=ship.Position+forward*(radius*(c.FollowLookAheadRadii or 1.0))
-    if shipValid(target) and self:AreEnemies(ship,target) then
+    if not manualZoom and shipValid(target) and self:AreEnemies(ship,target) then
         local separation=ship.Position:getDistance(target.Position)
         local targetRadius=target.Radius or 30
         -- A distant assignment must not turn a close ship shot into empty

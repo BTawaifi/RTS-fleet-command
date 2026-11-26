@@ -78,8 +78,8 @@ function RTS:StartPilotMode(ship)
         -- shield/weapon transfers instead of a second copy of passive recharge.
         observer.ShieldRegenRate=0; observer.WeaponRegenRate=0
         observer:EtsSetIndexes(ship.EtsEngineIndex,ship.EtsShieldIndex,ship.EtsWeaponIndex)
-        -- Primaries fire on the hull. Native player secondaries stay on the
-        -- proxy so FSO owns target locks, cooldowns and queued swarm launches.
+        -- The mod triggers primaries explicitly. Native player secondaries stay
+        -- on the proxy for target locks, cooldowns and queued swarm launches.
         observer:setFlag(true,"primaries-locked")
         observer:setFlag(self.Paused or withdrawal~=nil,"secondaries-locked")
         self:DisarmObserverTurrets(observer)

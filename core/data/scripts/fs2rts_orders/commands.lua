@@ -32,10 +32,13 @@ function RTS:ReissueUserOrder(ship, order)
                 self:ReturnToDefaultControl(ship)
                 return false
             end
+            if self.FogOfWarActive and (order.kind=="attack" or order.kind=="attack_wing") and not self:IsSelectableShip(target) then
+                return self:HoldAfterContactLoss(ship)
+            end
             ship:clearOrders()
             if order.kind == "attack" or order.kind=="attack_wing" then
+                if not self:IsTargetableSubsystem(target,order.subsystemIndex) then order.subsystemIndex=nil end
                 local subsystem=order.subsystemIndex and target[order.subsystemIndex]
-                if subsystem and not (subsystem:isValid() and subsystem.HitpointsLeft>0) then order.subsystemIndex=nil; subsystem=nil end
                 if subsystem then
                     self:DropPursuit(ship:getSignature())
                     return ship:giveOrder(ORDER_ATTACK,target,subsystem,0.95)==true

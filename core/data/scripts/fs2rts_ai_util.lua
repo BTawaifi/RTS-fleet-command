@@ -63,8 +63,8 @@ local function balanceDefinition(self)
             escalationPlayerIncomeScale=durationPlayerIncome,escalationAIIncomeScale=durationAIIncome,
             aiBuildSpeed=difficulty.aiBuildSpeed or 1,buildTimeScale=duration.buildTimeScale or 1,
             bounties=self.Config.Bounties},
-        awareness={source='all living ships in StrategicThreatSnapshot',sensorLimited=false,
-            playerFogAffectsAI=false,stationThreatRadius=doctrine(self).ThreatRadius or ai.StationDefenseRadius,
+        awareness={source=self.FogOfWarActive and 'faction sensor contacts and public stations' or 'all living ships in StrategicThreatSnapshot',
+            sensorLimited=self.FogOfWarActive==true,playerFogAffectsAI=self.FogOfWarActive==true,stationThreatRadius=doctrine(self).ThreatRadius or ai.StationDefenseRadius,
             localEngageRadius=ai.LocalEngageRadius},
         costFormula=self.Config.CostFormula,playerCatalog=playerCatalog,aiRosters=rosters,
     }

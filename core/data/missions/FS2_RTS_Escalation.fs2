@@ -13,9 +13,7 @@ $Mission Desc:
  XSTR("Choose Terran, Shivan or Vasudan forces, set the number of hostile factions, and command your fleet from a tactical camera. Destroy every opposing command station.", -1)
 $end_multi_text
 +Game Type Flags: 1
-+Flags: 1040
-+Fog Near Mult: 1.000000
-+Fog Far Mult: 1.000000
++Flags: 268436496
 +Disallow Support: 1
 +Hull Repair Ceiling: 0.000000
 +Subsystem Repair Ceiling: 100.000000
@@ -118,6 +116,11 @@ $Formula: ( when ( = 0 1 ) ( do-nothing ) )
 +Interval: 1
 +Objective: XSTR("", -1)
 
+$Formula: ( when ( = 0 1 ) ( mission-set-nebula 1 ) )
++Name: RTS Nebula Asset Preload
++Repeat Count: 1
++Interval: 1
+
 #Goals
 
 #Waypoints
@@ -130,11 +133,7 @@ $Formula: ( when ( = 0 1 ) ( do-nothing ) )
 
 $Num stars: 700
 $Ambient light level: 7895160
-+Nebula: Nebula01
-+Color: Blue
-+Pitch: 0
-+Bank: 0
-+Heading: 0
++Neb2Color: ( 17 25 37 )
 $Bitmap List:
 $Sun: SunBlue
 +Angles: 0.785398 0.000000 0.785398

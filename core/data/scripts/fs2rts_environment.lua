@@ -48,7 +48,52 @@ function RTS:SetEnvironmentMusicMuted(muted)
     return true
 end
 
+function RTS:SupportsBattleTerrain()
+    local filename=string.lower(mn.getMissionFilename() or "")
+    return filename=="fs2_rts_escalation" or filename=="fs2_rts_escalation.fs2"
+end
+
+function RTS:CanPickNebulaBackdrop()
+    return self:SupportsBattleTerrain()
+end
+
+function RTS:ClearNebulaBackdrop()
+    local retained={}
+    if mn and mn.removeBackgroundElement then
+        for _,element in ipairs(self.EnvironmentBackdropElements or {}) do
+            if validElement(element) then
+                local ok,removed=pcall(mn.removeBackgroundElement,element)
+                if not ok or not removed then retained[#retained+1]=element end
+            end
+        end
+    end
+    self.EnvironmentBackdropElements=retained
+    self.EnvironmentBackdropIndex=nil
+end
+
+function RTS:SetBattleFog(enabled)
+    local range=self.Config.Environment.SensorRange
+    local sexp=string.format("(mission-set-nebula %d %d)",enabled and 1 or 0,range)
+    local ok=mn.runSEXP(sexp)
+    local active=mn.isNebula()
+    self.FogOfWarActive=active
+    self.FogContacts=nil
+    self.NextFogScan=nil
+    if not ok or active~=enabled then
+        self:Log("Nebula state did not match the requested battle setup")
+        return false
+    end
+    return true
+end
+
 function RTS:SetNebulaBackdrop(choice, silent)
+    if choice=="OFF" then
+        self:ClearNebulaBackdrop()
+        if #self.EnvironmentBackdropElements>0 then return false end
+        self.EnvironmentBackdropIndex="OFF"
+        if not silent then self:SetStatus("NEBULA BACKDROP: OFF",2) end
+        return true
+    end
     local names = self.Config.Environment and self.Config.Environment.NebulaBackdrops or {}
     if #names == 0 then return false end
     local index = choice == "RANDOM" and math.random(#names) or tonumber(choice)
@@ -88,15 +133,10 @@ function RTS:SetNebulaBackdrop(choice, silent)
         created[#created+1]=element
     end
 
-    local kept = {}
-    for _, old in ipairs(self.EnvironmentBackdropElements or {}) do
-        if validElement(old) then
-            local removed, result = pcall(function() return mn.removeBackgroundElement(old) end)
-            if not removed or result ~= true then kept[#kept+1] = old end
-        end
+    self:ClearNebulaBackdrop()
+    for _,element in ipairs(created) do
+        self.EnvironmentBackdropElements[#self.EnvironmentBackdropElements+1]=element
     end
-    for _,element in ipairs(created) do kept[#kept+1]=element end
-    self.EnvironmentBackdropElements = kept
     self.EnvironmentBackdropIndex = index
     if not silent then self:SetStatus("NEBULA BACKDROP: " .. string.upper(names[index]), 2) end
     return true
@@ -110,20 +150,7 @@ function RTS:StopEnvironment()
     end
     self.EnvironmentMusicHandle = nil
     self.EnvironmentMusicIndex = nil
-    if mn ~= nil and type(mn.removeBackgroundElement) == "function" then
-        for _, element in ipairs(self.EnvironmentBackdropElements or {}) do
-            if validElement(element) then pcall(function() mn.removeBackgroundElement(element) end) end
-        end
-    end
-    self.EnvironmentBackdropElements = {}
-    self.EnvironmentBackdropIndex = nil
-end
-
-function RTS:RandomizeEnvironment(silent)
-    local music = self.Config.Music or {}
-    if music.Enabled ~= false and #(music.Tracks or {}) > 0 then self:SetEnvironmentMusic("RANDOM", silent) end
-    local environment = self.Config.Environment or {}
-    if environment.RandomBackdropOnStart ~= false then self:SetNebulaBackdrop("RANDOM", silent) end
+    self:ClearNebulaBackdrop()
 end
 
 return RTS

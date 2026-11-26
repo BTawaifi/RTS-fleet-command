@@ -29,6 +29,7 @@ end
 
 function RTS:IsSelectableShip(ship)
     return shipValid(ship) and ship.Name ~= self.Config.ObserverShip
+        and (not self.FogOfWarActive or self:IsContactVisible("BLUE",ship))
 end
 
 -- One ship list per frame instead of re-walking mn.Ships (a fresh handle per

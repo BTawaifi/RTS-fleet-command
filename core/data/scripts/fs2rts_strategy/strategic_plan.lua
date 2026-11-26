@@ -445,6 +445,7 @@ function RTS:UpdateFactionStrategicPlan(kind,now,force)
             end
         end
     end
+    self:AssignAIRecon(kind,groups,station,bomberEscort,emergency,now)
     local missionCounts={}; local actualDefenseValue=0; local offenseValue=0
     self.AIPushHistory=self.AIPushHistory or {}
     local history=self.AIPushHistory[kind] or {}; self.AIPushHistory[kind]=history
@@ -453,17 +454,20 @@ function RTS:UpdateFactionStrategicPlan(kind,now,force)
         if shipAlive(g.primary) then
             local id=g.primary:getSignature()
             local front=frontPlans[id] or {target=g.primary,assault=0,defense=0}; frontPlans[id]=front
-            if not g.defending and not g.homeguard then front.assault=front.assault+g.value end
+            if not g.defending and not g.homeguard and not g.recon then front.assault=front.assault+g.value end
         end
     end
     for id,front in pairs(frontPlans) do
         for _,row in ipairs(self.StrategicThreatSnapshot) do
             if shipAlive(row.ship) and self:GetFactionKey(row.ship)==self:GetFactionKey(front.target)
-                and not self:IsCommandStation(row.ship) and row.ship.Position:getDistance(front.target.Position)<=threatRadius then
+                and not self:IsCommandStation(row.ship)
+                and (not self.FogOfWarActive or self:IsContactVisible(kind,row.ship))
+                and row.ship.Position:getDistance(front.target.Position)<=threatRadius then
                 front.defense=front.defense+row.profile.value
             end
         end
-        front.rawCanPush=front.defense<=front.assault/self:GetAIAssaultStrengthRatio()
+        local estimatedDefense=self:EstimateAIFrontDefense(kind,front.target,front.defense,now)
+        front.rawCanPush=estimatedDefense<=front.assault/self:GetAIAssaultStrengthRatio()
         local push=history[id]
         if not push then push={accepted=front.rawCanPush}; history[id]=push
         elseif front.rawCanPush==push.accepted then push.pending=nil; push.pendingSince=nil
@@ -591,7 +595,8 @@ function RTS:UpdateFactionStrategicPlan(kind,now,force)
                 context.emergency=true; context.reason="INTERCEPT_IMMEDIATE_THREAT"
             elseif previous and previous.mission=="INTERCEPT" then
                 local old=self:FindShipBySignature(previous.targetSignature)
-                if shipValid(old) and now-previous.assignedAt>=(doctrine.LocalTargetRetentionSeconds or 8)
+                if shipValid(old) and (not self.FogOfWarActive or self:IsContactVisible(kind,old))
+                    and now-previous.assignedAt>=(doctrine.LocalTargetRetentionSeconds or 8)
                     and g.units[1].Position:getDistance(target.Position)<g.units[1].Position:getDistance(old.Position)*(1-(doctrine.RetargetImprovementRatio or .25)) then
                     context.locked=true
                 end
@@ -666,6 +671,14 @@ function RTS:UpdateFactionStrategicPlan(kind,now,force)
             context.localEngageOverride=not previous or previous.mission~="INTERCEPT"
             if context.localEngageOverride and not context.reason then context.reason="LOCAL_ENGAGEMENT" end
         end
+        if g.recon and mission=="RECON" then
+            context.destination=g.recon.destination
+            context.operationTargetName=g.recon.name
+            context.reason=g.recon.arrivedAt and "RECON OBSERVING" or "RECON APPROACH"
+            context.locked=true
+        elseif previous and previous.mission=="RECON" then
+            context.locked=true
+        end
         target,mission=self:ApplyAIOperationOrder(g,target,mission,context,station,now,coverage)
         target,mission=self:ApplyAssaultObjectiveLock(g,target,mission,context)
         if self:IsCommandStation(target) and canAutoEngage(self,lead,target) and not self:CanDamageCommandStation(lead,target) then
@@ -673,7 +686,8 @@ function RTS:UpdateFactionStrategicPlan(kind,now,force)
         end
         mission=self:CommitAIGroup(g,target,mission,station,context,now,force)
         missionCounts[mission]=(missionCounts[mission] or 0)+#g.units
-        if mission=="PRIMARY" or mission=="ESCORT" then offenseValue=offenseValue+g.value else actualDefenseValue=actualDefenseValue+g.value end
+        if mission=="PRIMARY" or mission=="ESCORT" then offenseValue=offenseValue+g.value
+        elseif mission~="RECON" then actualDefenseValue=actualDefenseValue+g.value end
         if canAutoEngage(self,lead,g.target) then local id=g.target:getSignature(); coverage[id]=(coverage[id] or 0)+g.value end
     end
     if self.CombatTelemetryEnabled then

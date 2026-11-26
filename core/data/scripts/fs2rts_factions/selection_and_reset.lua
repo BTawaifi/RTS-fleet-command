@@ -5,14 +5,17 @@ local RTS, clamp = _shared.RTS, _shared.clamp
 function RTS:GetSelectedShips()
     local result = {}
     local cleaned = {}
+    local keepPrimary=false
     for _, signature in ipairs(self.Selected) do
         local ship = self:FindShipBySignature(signature)
         if self:IsSelectableShip(ship) then
             result[#result + 1] = ship
             cleaned[#cleaned + 1] = signature
+            if signature==self.PrimarySelectionSignature then keepPrimary=true end
         end
     end
     self.Selected = cleaned
+    if self.FogOfWarActive and not keepPrimary then self.PrimarySelectionSignature=cleaned[1] end
     return result
 end
 
@@ -46,16 +49,21 @@ end
 function RTS:CountHostiles()
     local count = 0
     self:EachShip(function(ship)
-        if self:IsPlayerEnemy(ship) then count = count + 1 end
+        if self:IsPlayerEnemy(ship) and self:IsSelectableShip(ship) then count = count + 1 end
     end)
     return count
 end
 
 function RTS:ResetState()
+    self.StationUpgradeLockedTurrets=nil; self.SubsystemSight=nil
+    self.Sandbox=nil; self.SandboxDegreeOverride=nil
+    self.BattleCamClean=false; self.BattleCamZoom=nil; self.HealthButtonRect=nil
     if self.ClearIntroScene then self:ClearIntroScene() end
     if self.ClearSetupBackdrop then self:ClearSetupBackdrop() end
     if self.StopEnvironment then self:StopEnvironment() end
-    self.EnvironmentPicker=false; self.SetupMusicChoice='RANDOM'; self.SetupBackdropChoice='RANDOM'
+    self.EnvironmentPicker=false; self.SetupMusicChoice='RANDOM'; self.SetupBackdropChoice=self.SetupBackdropChoice or 'RANDOM'
+    self.FogOfWarActive=false; self.FogContacts=nil; self.NextFogScan=nil
+    self.SetupFogOfWar=self.Config.Setup.DefaultFogOfWar==true; self.AsteroidFieldActive=false; self.AsteroidFieldCleanupPending=nil
     if self.ShowHotkeyHints==nil then self.ShowHotkeyHints=false end
     self.HotkeyHintsHeld=false; self.ExitMenuActive=false; self.ExitMenuResumeScale=nil; self.ExitMenuButtonRects={}
     self.PilotAIObjective=nil; self.PilotDirectiveWarningShown=false
@@ -90,7 +98,7 @@ function RTS:ResetState()
     -- into the new one. Clear the same field set the two restore functions clear.
     self.PilotTurretGroups=nil; self.PilotTurretGroupIndex=nil; self.PilotTurretLastGroupIndex=nil; self.PilotTurretAppliedGroupIndex=nil
     self.PilotTurretFiring=false; self.PilotTurretFireLatched=false; self.PilotTurretFireStatusAt=nil
-    self.PilotTargetSubsystemIndex=0; self.PilotTargetSubsystemCount=0; self.PilotAimTargetSignature=nil; self.PilotNativeSubsystemName=nil; self.PilotNativeWing=nil; self.PilotNativeWingLabel=nil
+    self.PilotTargetSubsystemIndex=0; self.PilotAimTargetSignature=nil; self.PilotNativeSubsystemName=nil; self.PilotNativeWing=nil; self.PilotNativeWingLabel=nil
     self.PilotShieldMirrorSnapshot=nil
     self.PilotWeaponEnergyMirrorSnapshot=nil; self.PilotProxyRecharge=nil
     self.ObserverHomePosition=nil; self.ObserverHomeOrientation=nil; self.ObserverOriginalClassName=nil
@@ -132,7 +140,7 @@ function RTS:ResetState()
     -- Learned beam reach is mission-scoped evidence. Carrying it across a
     -- restart is the DyingStations defect class: a stale signature resolving to
     -- an unrelated hull would arrive with a reach it never earned.
-    self.RosterModelWarmup=nil
+    self.RosterModelWarmup=nil; self.RosterPending=nil; self.ScenarioStartQueued=nil
     self.TimeScale=1; self.LastNonZeroTimeScale=1; self.Paused=false; self.PausedTimeScale=nil
     self.UIClock=0; self.RoleByClass={}; self.RosterIndex=nil; self.ShipCache=nil; self.ShipSignatureIndex=nil; self.FreeMoveWaypoints={}; self.ButtonControlMode=nil
     self.BattleCamActive=false; self.FreeCamActive=false; self.BattleCamSignature=nil; self.BattleCamTargetSignature=nil

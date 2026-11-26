@@ -5,6 +5,7 @@ local U=require 'fs2rts_util'
 local alive,valid,vec=U.shipAlive,U.shipValid,U.vec
 local function sig(s) return valid(s) and s:getSignature() or -1 end
 local function canAutoEngage(self,attacker,target)
+    if self.FogOfWarActive then return self:CanEngageContact(attacker,target) end
     if self.CanAutoEngage then return self:CanAutoEngage(attacker,target) end
     return self:AreEnemies(attacker,target)
 end
@@ -49,7 +50,7 @@ function R:BuildAIOperations(kind,groups,home,now,threatValue,homeEmergency)
     local fronts={}
     for _,g in ipairs(groups) do
         g.operation=nil
-        if alive(g.primary) and g.armed and not g.defending and not g.screen and not g.luring and not g.feint then
+        if alive(g.primary) and g.armed and not g.defending and not g.screen and not g.luring and not g.feint and not g.recon then
             local id=sig(g.primary); fronts[id]=fronts[id] or {target=g.primary,groups={}}
             fronts[id].groups[#fronts[id].groups+1]=g
         end
@@ -112,16 +113,18 @@ function R:BuildAIOperations(kind,groups,home,now,threatValue,homeEmergency)
         local defense=0; local defenders={}
         for _,row in ipairs(self.StrategicThreatSnapshot or {}) do
             if alive(row.ship) and self:GetFactionKey(row.ship)==self:GetFactionKey(op.target)
-                and sig(row.ship)~=id and row.ship.Position:getDistance(op.target.Position)<=(op.target.Radius or 0)+6000 then
+                and sig(row.ship)~=id and (not self.FogOfWarActive or self:IsContactVisible(kind,row.ship))
+                and row.ship.Position:getDistance(op.target.Position)<=(op.target.Radius or 0)+6000 then
                 defense=defense+(row.profile and row.profile.value or 0)
                 defenders[#defenders+1]=row.ship
             end
         end
         op.defense=defense; op.defenders=defenders
+        local frontObserved=not self.FogOfWarActive or self:IsPointObserved(kind,op.target.Position)
         if op.phase=='ASSEMBLE' then
             local ready=0
             for _,g in ipairs(list) do if g.units[1].Position:getDistance(op.rally)<=(settings(self).RallyRadius or 2400) then ready=ready+g.value end end
-            if (ready>=op.value*.75 and op.strikes>0 and (op.screens>0 or defense==0))
+            if (ready>=op.value*.75 and op.strikes>0 and (op.screens>0 or frontObserved and defense==0))
                 or now-op.phaseAt>=(settings(self).AssembleSeconds or 45) or counterattack then
                 op.serial=op.serial+1; op.initialValue=op.value; op.initialStrikes=op.strikes
                 op.initialDefense=defense; op.launchedAt=now; op.engagedAt=nil; op.lastProgressAt=nil; op.progressDurability=durability; op.reserveReleased=false; op.flankDone=false
@@ -155,7 +158,7 @@ function R:BuildAIOperations(kind,groups,home,now,threatValue,homeEmergency)
                 self:SetAIOperationPhase(op,'WITHDRAW','STRIKE_FORCE_LOST',now)
             elseif not homeEmergency and now-(op.lastProgressAt or op.engagedAt or now)>=(settings(self).AttackSeconds or 360) then
                 self:SetAIOperationPhase(op,'WITHDRAW','OPERATION_NO_PROGRESS',now)
-            elseif op.phase=='ENGAGE' and (defense==0 or (op.initialDefense>0 and defense<op.initialDefense*.45)) then
+            elseif op.phase=='ENGAGE' and frontObserved and (defense==0 or (op.initialDefense>0 and defense<op.initialDefense*.45)) then
                 self:SetAIOperationPhase(op,'EXPLOIT','DEFENSE_BROKEN',now)
             end
         elseif op.phase=='WITHDRAW' and now-op.phaseAt>=(settings(self).RegroupSeconds or 35) then

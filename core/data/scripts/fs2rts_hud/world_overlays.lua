@@ -116,10 +116,13 @@ function RTS:DrawSelectedReticleGroups(contacts)
     local m=self:GetUIMetrics()
     for _,g in ipairs(groups) do
         local size=math.max(g.x2-g.x1,g.y2-g.y1); local x,y=(g.x1+g.x2)/2,(g.y1+g.y2)/2
-        local half=self:DrawReticle(g.ship,x,y,size,RETICLE_COLOR_SELECTED,'selected')
-        self:DrawRoleMarker(g.ship,x-half,y-half,x+half,y+half)
+        local half=size*.5
+        if not self.HideUnitMarkers then
+            half=self:DrawReticle(g.ship,x,y,size,RETICLE_COLOR_SELECTED,'selected')
+            self:DrawRoleMarker(g.ship,x-half,y-half,x+half,y+half)
+        end
         self:DrawHullBarForShip(g.worst,x-half,y-half,x+half,y+half)
-        if g.count>1 then
+        if g.count>1 and not self.HideUnitMarkers then
             gr.setColor(255,235,90,255)
             self:DrawTextLine('x'..g.count,x-half+m.pad(18),y-half+m.pad(3),size-m.pad(22))
         end
@@ -198,7 +201,7 @@ function RTS:DrawWorldOverlays()
     local gate=self:BuildViewportGate(sw,sh)
     local selectedContacts={}
     self:EachShip(function(ship)
-        if ship.Name==self.Config.ObserverShip then return end
+        if not self:IsSelectableShip(ship) then return end
         local sig=ship:getSignature(); local selected=selectedSet[sig]==true; local hovered=self.HoveredSelectionSigs[sig]==true
         local position=ship.Position
         local sx,sy=false,false
@@ -212,7 +215,9 @@ function RTS:DrawWorldOverlays()
             -- what a contact BEHIND the camera produces. Those used to be
             -- dropped here, so a threat astern was invisible; the edge marker
             -- derives its own bearing and can still place it.
-            self:DrawEdgeContactMarker(ship,sx,sy,self:GetReticleFactionColor(ship),sw,sh)
+            if not self.HideUnitMarkers then
+                self:DrawEdgeContactMarker(ship,sx,sy,self:GetReticleFactionColor(ship),sw,sh)
+            end
             return
         end
         local size=self:GetReticlePixelSize(ship)
@@ -225,10 +230,10 @@ function RTS:DrawWorldOverlays()
             return
         end
         local half=size*.5
-        if selected or hovered then
+        if not self.HideUnitMarkers and (selected or hovered) then
             half=self:DrawReticle(ship,sx,sy,size,colour,selected and "selected" or nil)
             self:DrawRoleMarker(ship,sx-half,sy-half,sx+half,sy+half)
-        else
+        elseif not self.HideUnitMarkers then
             local iconSize=self:GetUIMetrics().pad(10)
             gr.setColor(colour[1],colour[2],colour[3],210)
             self:DrawShipTypeIcon(ship,sx-iconSize*.5,sy-iconSize*.5,iconSize)

@@ -18,10 +18,17 @@ local SIGHT_EYE_SLACK=40
 local SIGHT_KEEP_SECONDS=5
 -- How far past a hull's projected radius the cursor may be and still consider its subsystems.
 local HULL_SCREEN_REACH=1.25
+-- Subsystems are only offered while the camera is within this many hull radii of the ship.
+-- Further out the whole ship is the target.
+local SUBSYSTEM_VIEW_RADII=4
 
-local function pickable(subsystem)
-    return objectValid(subsystem) and subsystem.Targetable~=false
-        and (subsystem.HitpointsMax or 0)>0 and (subsystem.HitpointsLeft or 0)>0
+function RTS:IsTargetableSubsystem(ship,index)
+    if not objectValid(ship) or not index or index<1 or index>#ship then return false end
+    local subsystem=ship[index]
+    if not objectValid(subsystem) or subsystem.Targetable==false
+        or (subsystem.HitpointsMax or 0)<=0 or (subsystem.HitpointsLeft or 0)<=0 then return false end
+    local locked=self.StationUpgradeLockedTurrets and self.StationUpgradeLockedTurrets[ship:getSignature()]
+    return not (locked and locked.name==ship.Name and locked.indices[index])
 end
 
 -- Fighters and bombers have no subsystem worth picking from the map.
@@ -34,6 +41,14 @@ local function cameraPosition(self)
     local camera=self.Camera
     if self.FollowSignature~=nil and self.FollowCamera~=nil then camera=self.FollowCamera end
     return camera and camera.Position or nil
+end
+
+-- True when the camera is close enough to the ship for its subsystems to be picked.
+-- With no camera to measure from, subsystems stay available.
+local function cameraCloseTo(self,ship)
+    local eye=cameraPosition(self)
+    if eye==nil or ship.Position==nil then return true end
+    return ship.Position:getDistance(eye)<=math.max(1,ship.Radius or 0)*SUBSYSTEM_VIEW_RADII
 end
 
 -- True when the ship's own hull blocks the line from the eye to the subsystem.
@@ -63,7 +78,7 @@ local function sightOf(self,ship)
     local visible={}
     for i=1,#ship do
         local subsystem=ship[i]
-        if pickable(subsystem) and not hiddenByHull(ship,subsystem,eye,margin) then visible[i]=true end
+        if self:IsTargetableSubsystem(ship,i) and not hiddenByHull(ship,subsystem,eye,margin) then visible[i]=true end
     end
     cache[id]={time=now,eye=eye,visible=visible}
     return visible
@@ -71,16 +86,24 @@ end
 
 -- {index,x,y,subsystem} for each live subsystem of the ship that is in view and projects
 -- onto the screen.
-local function projectSubsystems(self,ship)
+local function projectSubsystems(self,ship,mx,my,radius)
     local list={}
-    local visible=sightOf(self,ship)
+    if not cameraCloseTo(self,ship) then return list end
+    local visible,sightChecked
     for i=1,#ship do
-        local subsystem=ship[i]
-        if pickable(subsystem) and (visible==nil or visible[i]) then
+        if self:IsTargetableSubsystem(ship,i) then
+            local subsystem=ship[i]
             local position=subsystem.WorldPosition
             local x,y
             if position~=nil then x,y=position:getScreenCoords() end
-            if x~=nil and x~=false then list[#list+1]={index=i,x=x,y=y,subsystem=subsystem} end
+            if type(x)=='number' and type(y)=='number'
+                and (radius==nil or (x-mx)^2+(y-my)^2<=radius^2) then
+                if not sightChecked then
+                    visible=sightOf(self,ship)
+                    sightChecked=true
+                end
+                if visible==nil or visible[i] then list[#list+1]={index=i,x=x,y=y,subsystem=subsystem} end
+            end
         end
     end
     return list
@@ -113,9 +136,8 @@ function RTS:GetHostileSubsystemAtScreen(mx,my)
     local radius=self:GetUIMetrics().pad(PICK_PIXELS)
     local bestShip,bestIndex,bestDistance
     self:EachShip(function(ship)
-        if not (objectValid(ship) and self:IsPlayerEnemy(ship) and hasPickableRole(self,ship)) then return end
-        if not cursorNearHull(self,ship,mx,my) then return end
-        local entry,distance=nearestEntry(projectSubsystems(self,ship),mx,my,radius)
+        if not (self:IsSelectableShip(ship) and self:IsPlayerEnemy(ship) and hasPickableRole(self,ship)) then return end
+        local entry,distance=nearestEntry(projectSubsystems(self,ship,mx,my,radius),mx,my,radius)
         if entry and (bestDistance==nil or distance<bestDistance) then bestShip,bestIndex,bestDistance=ship,entry.index,distance end
     end)
     return bestShip,bestIndex
@@ -124,26 +146,21 @@ end
 -- Index of the live, visible subsystem of this ship under the cursor, or nil on the bare hull.
 function RTS:GetSubsystemAtScreen(ship,mx,my)
     if not (objectValid(ship) and hasPickableRole(self,ship)) then return nil end
-    local entry=nearestEntry(projectSubsystems(self,ship),mx,my,self:GetUIMetrics().pad(PICK_PIXELS))
+    local radius=self:GetUIMetrics().pad(PICK_PIXELS)
+    local entry=nearestEntry(projectSubsystems(self,ship,mx,my,radius),mx,my,radius)
     return entry and entry.index or nil
 end
 
--- The enemy a right-click lands on, and the subsystem under the cursor when there is one. A
--- fighter or bomber under the cursor is the target as before; otherwise a visible subsystem
--- on any hostile hull wins, so a turret the player sees marked is the one that gets ordered
--- instead of the click falling through to a move.
 function RTS:GetHostileAtScreen(mx,my)
-    local direct=self:GetShipAtScreen(mx,my,false,true)
-    if direct and not hasPickableRole(self,direct) then return direct,nil end
     local hull,index=self:GetHostileSubsystemAtScreen(mx,my)
     if hull then return hull,index end
-    return direct,nil
+    return self:GetShipAtScreen(mx,my,false,true)
 end
 
 -- Markers for the enemy's visible subsystems while friendly ships are selected; the one a
 -- right-click would order is highlighted and named.
 function RTS:DrawHoveredSubsystems(ship,mx,my)
-    if not (objectValid(ship) and self:IsPlayerEnemy(ship) and hasPickableRole(self,ship)) then return end
+    if not (self:IsSelectableShip(ship) and self:IsPlayerEnemy(ship) and hasPickableRole(self,ship)) then return end
     if #self:GetSelectedFriendlyShips()==0 then return end
     local entries=projectSubsystems(self,ship)
     local m=self:GetUIMetrics()
@@ -167,7 +184,7 @@ end
 local function hullUnderCursor(self,mx,my)
     local best,bestDistance
     self:EachShip(function(ship)
-        if not (objectValid(ship) and self:IsPlayerEnemy(ship) and hasPickableRole(self,ship)) then return end
+        if not (self:IsSelectableShip(ship) and self:IsPlayerEnemy(ship) and hasPickableRole(self,ship)) then return end
         if not cursorNearHull(self,ship,mx,my) then return end
         local sx,sy=self:ProjectShip(ship,1)
         local distance=(sx-mx)^2+(sy-my)^2

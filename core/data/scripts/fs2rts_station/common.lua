@@ -12,6 +12,7 @@ local TRACKS = { "armor", "defenses", "logistics", "command" }
 local function cfg(self) return self.Config.Station end
 
 local function canAutoEngage(self,attacker,target)
+    if self.FogOfWarActive then return self:CanEngageContact(attacker,target) end
     if self.CanAutoEngage then return self:CanAutoEngage(attacker,target) end
     return self:AreEnemies(attacker,target)
 end

@@ -61,7 +61,9 @@ function RTS:SurveyBlastArea(kind, pos, radius)
                 local dx, dz = p.x - pos.x, p.z - pos.z
                 local hull = ship.Radius or 0
                 if dx*dx + dz*dz <= reach + hull*hull then
-                    if self:AreEnemies(station, ship) then enemies = enemies + 1 else friends = friends + 1 end
+                    if self:AreEnemies(station,ship) then
+                        if not self.FogOfWarActive or self:IsContactVisible(kind,ship) then enemies=enemies+1 end
+                    else friends=friends+1 end
                 end
             end
         end

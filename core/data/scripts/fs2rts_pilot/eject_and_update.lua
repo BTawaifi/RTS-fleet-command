@@ -156,7 +156,18 @@ function RTS:UpdatePilotMode(dt)
             self.PilotNativeSubsystemName=name
             self.PilotTargetSubsystemIndex=0
             if name and shipValid(ship.Target) then
-                for i=1,#ship.Target do if ship.Target[i].Name==name then self.PilotTargetSubsystemIndex=i; break end end
+                for i=1,#ship.Target do
+                    if ship.Target[i].Name==name then
+                        if self:IsTargetableSubsystem(ship.Target,i) then
+                            self.PilotTargetSubsystemIndex=i
+                        else
+                            observer.TargetSubsystem=nil
+                            observer.Target=ship.Target
+                            self.PilotNativeSubsystemName=nil
+                        end
+                        break
+                    end
+                end
             end
             self:InvalidatePilotTurretTargets(); self:ApplyPilotTurretGroup(ship.Target)
         end
@@ -216,7 +227,7 @@ function RTS:UpdatePilotMode(dt)
     local secondaryHeld=not withdrawing and ((controls.SecondaryCount or 0) > 0 or self:IsPilotControlDown(buttons,"FIRE_SECONDARY"))
     if primaryHeld then
         ship.PrimaryTriggerDown = true
-        ship:firePrimary()
+        self:FirePilotPrimary(ship,observer)
     else
         ship.PrimaryTriggerDown = false
     end

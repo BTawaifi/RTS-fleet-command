@@ -112,7 +112,7 @@ function RTS:FindBomberPriorityTarget(ship)
         if shipValid(other) and (not self.IsShipWithdrawing or not self:IsShipWithdrawing(ship)) then
             local engageable=self.CanAutoEngage and self:CanAutoEngage(ship,other)
             if not self.CanAutoEngage then engageable=self:AreEnemies(ship,other) end
-            if engageable then
+            if engageable and (not self.FogOfWarActive or self:IsContactVisible(self:GetFactionKey(ship),other)) then
             local isStation = self:IsCommandStation(other)
             if isStation then
                 if stationBest == nil or other.Position:getDistance(ship.Position) < stationBest.Position:getDistance(ship.Position) then stationBest = other end

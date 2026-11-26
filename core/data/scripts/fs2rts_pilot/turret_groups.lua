@@ -41,7 +41,7 @@ function RTS:InitializePilotTurretGroups(ship)
     self.PilotWeaponInventory=nil
     self.PilotTurretGroups=nil; self.PilotTurretGroupIndex=nil; self.PilotTurretAppliedGroupIndex=nil
     self.PilotTurretLastGroupIndex=nil; self.PilotTurretFiring=false; self.PilotTurretFireLatched=false; self.PilotTurretFireStatusAt=nil
-    self.PilotTargetSubsystemIndex=0; self.PilotTargetSubsystemCount=0
+    self.PilotTargetSubsystemIndex=0
     self.PilotAimTargetSignature=nil; self.PilotNativeSubsystemName=nil
     if not self:IsPilotableCapital(ship) then return end
     local byWeapons={}
@@ -76,13 +76,23 @@ function RTS:InitializePilotTurretGroups(ship)
     self:ApplyPilotTurretGroup(ship.Target)
 end
 
--- 0 means "the whole target ship"; 1..count select one of its subsystems.
+-- 0 means whole ship; other values are native subsystem indices.
 function RTS:ResolvePilotTargetSubsystemIndex(target)
-    local count=shipValid(target) and #target or 0
-    self.PilotTargetSubsystemCount=count
-    local index=self.PilotTargetSubsystemIndex or 0
-    if count<1 or index<1 or index>count then return 0 end
-    return index
+    local index=self.PilotTargetSubsystemIndex
+    if shipValid(target) and self:IsTargetableSubsystem(target,index) then return index end
+    return 0
+end
+
+local function pilotSubsystemSlots(self,target)
+    local slots,ordinal={},0
+    if not shipValid(target) then return slots,ordinal end
+    for index=1,#target do
+        if self:IsTargetableSubsystem(target,index) then
+            slots[#slots+1]=index
+            if index==self.PilotTargetSubsystemIndex then ordinal=#slots end
+        end
+    end
+    return slots,ordinal
 end
 
 function RTS:InvalidatePilotTurretTargets()
@@ -186,14 +196,17 @@ function RTS:CyclePilotTargetSubsystem(delta)
     local ship=self:GetPossessedShip()
     if not shipValid(ship) then return false end
     local target=ship.Target
-    local count=shipValid(target) and #target or 0
-    self.PilotTargetSubsystemCount=count
-    if count<1 then self:SetStatus("TURRET AIM: TARGET HAS NO SUBSYSTEMS",1.5); return false end
-    local index=(self.PilotTargetSubsystemIndex or 0)+delta
-    if index<0 then index=count elseif index>count then index=0 end
+    local slots,ordinal=pilotSubsystemSlots(self,target)
+    if #slots==0 then self:SetStatus("TURRET AIM: NO TARGETABLE SUBSYSTEMS",1.5); return false end
+    local index=slots[(ordinal+delta)%(#slots+1)] or 0
     self.PilotTargetSubsystemIndex=index
     local observer=self:GetObserver()
-    if shipValid(observer) then observer.TargetSubsystem=index>0 and target[index] or nil end
+    if shipValid(observer) then
+        local subsystem=index>0 and target[index] or nil
+        observer.TargetSubsystem=subsystem
+        if subsystem==nil then observer.Target=target end
+        self.PilotNativeSubsystemName=subsystem and subsystem.Name or nil
+    end
     self:InvalidatePilotTurretTargets()
     self:ApplyPilotTurretGroup(target)
     self:SetStatus("AIM: "..self:GetPilotTargetSubsystemLabel(),1.5)
@@ -201,19 +214,17 @@ function RTS:CyclePilotTargetSubsystem(delta)
 end
 
 function RTS:TogglePilotTargetSubsystem()
-    local count=self.PilotTargetSubsystemCount or 0
-    if count<2 then return self:CyclePilotTargetSubsystem(1) end
-    local index=self.PilotTargetSubsystemIndex or 0
-    return self:CyclePilotTargetSubsystem(index>0 and -index or 1)
+    local ship=self:GetPossessedShip()
+    local _,ordinal=pilotSubsystemSlots(self,shipValid(ship) and ship.Target or nil)
+    return self:CyclePilotTargetSubsystem(ordinal>0 and -ordinal or 1)
 end
 
 function RTS:GetPilotTargetSubsystemLabel()
     local ship=self:GetPossessedShip()
     local target=shipValid(ship) and ship.Target or nil
-    local count=shipValid(target) and #target or 0
-    local index=self.PilotTargetSubsystemIndex or 0
     if not objectValid(target) then return 'FORWARD // NO TARGET' end
     if not shipValid(target) then return 'OBJECT TARGET' end
-    if index<1 or index>count then return 'WHOLE SHIP' end
-    return tostring(target[index].Name)..' ('..index..'/'..count..')'
+    if self:ResolvePilotTargetSubsystemIndex(target)==0 then return 'WHOLE SHIP' end
+    local slots,ordinal=pilotSubsystemSlots(self,target)
+    return tostring(target[slots[ordinal]].Name)..' ('..ordinal..'/'..#slots..')'
 end

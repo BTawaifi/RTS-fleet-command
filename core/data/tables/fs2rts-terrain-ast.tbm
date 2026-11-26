@@ -1,0 +1,68 @@
+#Asteroid Types
+
+$Name: RTS Rock Shard
+$Display Name: Asteroid
+$Type: -1
+$POF file1: asteroid03.pof
+$Detail distance: (0, 100, 300)
+$Max Speed: 60.0
+$Expl inner rad: 0.0
+$Expl outer rad: 0.0
+$Expl damage: 0.0
+$Expl blast: 0.0
+$Hitpoints: 24
+$Spawn Weight: 5.0
+
+$Name: RTS Rock Fragment
+$Display Name: Asteroid
+$Type: -1
+$POF file1: asteroid03-02.pof
+$Detail distance: (0, 120, 350, 800)
+$Max Speed: 60.0
+$Expl inner rad: 0.0
+$Expl outer rad: 0.0
+$Expl damage: 0.0
+$Expl blast: 0.0
+$Hitpoints: 35
+$Spawn Weight: 5.0
+
+$Name: RTS Rock Boulder
+$Display Name: Asteroid
+$Type: -1
+$POF file1: asteroid02.pof
+$Detail distance: (0, 250, 650)
+$Max Speed: 60.0
+$Expl inner rad: 25.0
+$Expl outer rad: 75.0
+$Expl damage: 20.0
+$Expl blast: 1000.0
+$Hitpoints: 66
+$Spawn Weight: 3.0
+
+$Name: RTS Rock Crag
+$Display Name: Asteroid
+$Type: -1
+$POF file1: asteroid01.pof
+$Detail distance: (0, 500, 1300)
+$Max Speed: 60.0
+$Expl inner rad: 100.0
+$Expl outer rad: 200.0
+$Expl damage: 50.0
+$Expl blast: 3000.0
+$Hitpoints: 147
+$Spawn Weight: 1.5
+
+$Name: RTS Rock Mass
+$Display Name: Asteroid
+$Type: -1
+$POF file1: asteroid01-01.pof
+$Detail distance: (0, 750, 1800, 3600)
+$Max Speed: 60.0
+$Expl inner rad: 100.0
+$Expl outer rad: 200.0
+$Expl damage: 50.0
+$Expl blast: 3000.0
+$Hitpoints: 210
+$Spawn Weight: 1.5
+
+#End

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.1
+
+- The main hall has a new look: a hangar with the Escalation table, Campaign Room map, Tech Room and Options consoles, Ready Room door and Exit hatch. Each one lights up when hovered.
+- A tender selected together with other ships now guards when you right-click a friendly ship, like the rest of the group, instead of starting to tend that ship. A tender selected alone, or with only other tenders, still tends it.
+- Subsystems and turrets can be targeted only with the camera close to the ship. Zoomed out, an attack order targets the whole ship.
+- An attack on a single subsystem or turret shows **ATTACK SUBSYSTEM** as the player order.
+- The critical-hull recovery notification no longer appears.
+- The Sandbox placement map supports box selection, group dragging, right-drag rotation, Alt-drag duplication, and Delete for selected ships. Model-sized clearance rings, red overlap shading, a placement preview, and a distance scale help lay out battles.
+- Set Auto, Attack, Move Then Attack, or Kamikaze orders before launch. Warp In can be toggled independently. The GTA roster includes the GTSC Faustus, and the battle HUD has a pause and speed menu.
+- Export and import layouts. Saves remember orders and Warp In settings and can load earlier layouts.
+- Shift+C hides or restores cinematic text while the camera keeps running.
+- Possessed ships use native cockpit muzzle-flash handling for fixed guns. External and chase views show the controlled ship.
+- Escalation picks a random nebula backdrop by default, including with Fog of War off. In **Scene**, pick a specific backdrop or choose **Off** for black space.
+- The **Icons** toggle hides world-space unit icons, brackets, and edge indicators. **HP** still controls health bars separately.
+
+## 1.5.0
+
+- Open **Scene** in Escalation setup to toggle **Fog of War** and **Asteroids** independently. Both start off.
+- Fog of War uses retail FreeSpace 2 nebula density and a selectable nebula sky. Each faction shares 3 km sensor coverage. Hostile mobile ships and sentries outside coverage are hidden from the RTS camera, map and targeting, even when you pan or zoom into their position. Command stations remain public objectives.
+- Asteroids add 96 to 150 mixed-size rocks across the battlefield and outer approaches. With fog on, they can block sensor lines.
+- Start Escalation now shows model-loading progress for the selected factions and their support units.
+- In fog, each AI faction can send one spare fighter wing to scout an unobserved approach. Recent sightings briefly inform its estimate of enemy defenses. Attack orders still require a current contact.
+
 ## 1.4.9
 
 This update follows up on player feedback about the menus, faction rosters, and larger battles.

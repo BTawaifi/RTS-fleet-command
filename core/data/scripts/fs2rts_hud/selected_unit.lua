@@ -154,7 +154,10 @@ function RTS:DrawSelectedUnitStats(sw,sh)
         local target=self:FindShipBySignature(order.targetSignature)
         local why=string.upper(order.reason or order.status or "ACTIVE"):gsub('_',' ')
         local phase=order.operationPhase and (" ["..order.operationPhase.."]") or ""
-        local objective=shipValid(target) and (" -> "..target.Name.." "..math.floor(ship.Position:getDistance(target.Position)).."m") or ""
+        local objective=shipValid(target) and (not self.FogOfWarActive or self:IsSelectableShip(target)) and (" -> "..target.Name.." "..math.floor(ship.Position:getDistance(target.Position)).."m") or ""
+        if order.mission=="RECON" then
+            objective=order.destination and (" // WAYPOINT "..math.floor(ship.Position:getDistance(order.destination)).."m") or ""
+        end
         thought=string.upper(order.mission or "ORDER")..phase.." / "..why..objective
     end
     if obs and obs.stalled then thought="STALLED / NO CLOSING" elseif obs and obs.mode=="RETREATING" then thought="PRESERVING FORCE / RETREAT" end

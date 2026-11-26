@@ -13,6 +13,7 @@ local valid, sig, clamp, distance, health, doctrine, mobileRole, heavyRole, bala
     = U.valid, U.sig, U.clamp, U.distance, U.health, U.doctrine, U.mobileRole, U.heavyRole, U.balanceDefinition, U.json, U.newBaseDamageFaction, U.baseDamageBucketKey, U.baseDamageRows, U.baseDamageSummary, U.newCombatDamageFaction, U.FRIENDLY_FIRE_PAIR_LIMIT, U.combatDamageBucketKey, U.combatDamageRows, U.friendlyFireRows, U.combatDamageSummary
 
 local function canAutoEngage(self,attacker,target)
+    if self.FogOfWarActive then return self:CanEngageContact(attacker,target) end
     if self.CanAutoEngage then return self:CanAutoEngage(attacker,target) end
     return self:AreEnemies(attacker,target)
 end

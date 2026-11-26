@@ -5,11 +5,11 @@
   "title": "FreeSpace RTS: Fleet Command",
   "type": "mod",
   "parent": "FS2",
-  "version": "1.4.9",
+  "version": "1.5.1",
   "private": false,
   "stability": null,
   "description": "Command up to twelve independent fleets from FreeSpace 1, Silent Threat and FreeSpace 2. Choose GTA, PVN, GTVA, the Vasudan Empire, NTF, loyal or rogue GTI, Hammer of Light or Shivans, with faction rosters, command abilities, insignias and unique selectable colors. Build and direct fighters, bombers, escorts and capital ships from an RTS camera, or pilot them with native FSO controls. Includes the FS2 RTS - Escalation campaign. Requires retail FreeSpace 2 assets and upstream FreeSpace Open; MediaVPs are optional.",
-  "notes": "New Fleet Command main menu, faction roster corrections, larger build pages, clearer possession hints, and fleet caps that adapt as factions are eliminated.",
+  "notes": null,
   "logo": "artwork/logo.jpg",
   "tile": "artwork/tile.jpg",
   "banner": "artwork/banner.jpg",
@@ -18,7 +18,7 @@
   "screenshots": null,
   "attachments": [],
   "first_release": "2026-09-23",
-  "last_update": "2026-11-22",
+  "last_update": "2026-11-25",
   "cmdline": "-nomovies -no_unfocused_pause",
   "mod_flag": [
     "RTS-fleet-command",
@@ -66,7 +66,7 @@
       "filelist": [],
       "executables": [],
       "check_notes": null,
-      "isEnabled": false
+      "isEnabled": true
     }
   ]
 }

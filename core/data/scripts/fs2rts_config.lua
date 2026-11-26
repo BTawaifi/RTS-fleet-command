@@ -331,10 +331,8 @@ return {
             "dneb07", "dneb08", "dneb09", "dneb10", "dneb11", "dneb12",
             "dneb13", "dneb14", "dneb15", "dneb16", "dneb17", "dneb18",
         },
-        -- A RANDOM backdrop choice is applied at battle start, over the mission's own
-        -- nebula (+Nebula in FS2_RTS_Escalation.fs2). False leaves the mission sky alone
-        -- unless a backdrop was picked explicitly.
-        RandomBackdropOnStart = true,
+        SensorRange = 3000,
+        SensorRefreshSeconds = 0.25,
         BackdropPatches = 14, BackdropScaleX = 10, BackdropScaleY = 9.5,
     },
 
@@ -644,6 +642,7 @@ return {
         DefaultFactions = 2,
         DefaultEconomy = 2,
         DefaultAutoMode = false,
+        DefaultFogOfWar = false,
         DefaultAsteroids = false,
         DefaultSentries = false,
         DefaultBaseDistance = 1,
@@ -931,8 +930,6 @@ desc = { "+15% CP income", "Builds 20% faster", "+30% CP income, second build la
         -- Full JSONL AI event traces add serialization and periodic disk flushes.
         -- Keep disabled during normal play; enable for experiment collection.
         TraceFileEnabled = true,
-        -- Move first-use ship model loads into setup to avoid combat-time hitches.
-        PrewarmRosterModels = true,
         DisableMissionPause = true,
         UseLegacyWaves = false,
         ThinkInterval = 8.0,

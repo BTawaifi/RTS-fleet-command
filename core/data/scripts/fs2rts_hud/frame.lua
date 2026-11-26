@@ -26,12 +26,13 @@ local function drawHUDContents(self)
     self.TimeButtonRects={}; self.SetupButtonRects={}
     self.PostBattleButtonRects={}; self.MapButtonRects={}; self.AutoModeRect=nil
     self.FormationButtonRect=nil; self.MusicButtonRect=nil
-    self.ControlsRect=nil
+    self.ControlsRect=nil; self.HealthButtonRect=nil; self.UnitMarkerButtonRect=nil
     self.AnnouncementRect=nil; self.StatusRect=nil
     self:RecycleMarkerPoints(self.EdgeMarkerPoints); self.EdgeMarkerPoints=nil
     self.TopLayerDraws=nil
     self:ResetDecorationGrid()
     if self.ExitMenuActive then self:DrawExitMenu(sw,sh); return end
+    if self.ScenarioStartQueued then self:DrawRosterLoading(sw,sh); return end
     if self.CinematicActive then
         self:DrawCinematicOverlay(sw,sh)
         local tail=self.CinematicTailHold
@@ -40,7 +41,7 @@ local function drawHUDContents(self)
     end
     if self.BattleCamActive then self:DrawBattleCamOverlay(sw,sh); return end
     if self.FreeCamActive then
-        if self:UINow()<(self.FreeCamHintUntil or 0) then gr.setColor(150,175,185,220); self:DrawCenteredTextClipped("UI HIDDEN  //  "..(self.PossessedSignature~=nil and "" or "WASD / MOUSE TO FRAME SHOTS  //  ").."SHIFT+"..tostring((self.Config.HomeworldControls or {}).Cinematic or "C").." TO RETURN",m.margin,sw-m.margin,m.pad(20)) end
+        if self.PossessedSignature~=nil and self:UINow()<(self.FreeCamHintUntil or 0) then gr.setColor(150,175,185,220); self:DrawCenteredTextClipped("UI HIDDEN  //  "..(self.PossessedSignature~=nil and "" or "WASD / MOUSE TO FRAME SHOTS  //  ").."SHIFT+"..tostring((self.Config.HomeworldControls or {}).Cinematic or "C").." TO RETURN",m.margin,sw-m.margin,m.pad(20)) end
         return
     end
     if self.PostBattleActive then self:DrawWorldOverlays(); self:DrawTopBar(sw); self:DrawTacticalMap(sw); self:DrawPostBattleOverlay(sw,sh); return end
@@ -84,6 +85,7 @@ local function drawHUDContents(self)
 end
 
 function RTS:DrawHUD()
+    if self.Sandbox then self:DrawSandbox(); return end
     self.ButtonIconTooltip=nil
     local previous=gr.CurrentFont
     -- Render the retail eleven-pixel face directly, without scaling a texture

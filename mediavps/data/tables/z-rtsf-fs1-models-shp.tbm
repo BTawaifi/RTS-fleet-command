@@ -1,0 +1,28 @@
+#Ship Classes
+
+$Name: GTF Apollo
++nocreate
+$POF file: Apollo.pof
+$Detail distance: (0, 70, 300, 1000)
+
+$Name: GTF Valkyrie
++nocreate
+$POF file: Valkyrie.pof
+$Detail distance: (0, 130, 300, 1000)
+
+$Name: GTB Athena
++nocreate
+$POF file: Athena.pof
+$Detail distance: (0, 180, 300, 1100)
+
+$Name: PVF Anubis
++nocreate
+$POF file: Anubis.pof
+$Detail distance: (0, 70, 200, 800)
+
+$Name: SB Shaitan
++nocreate
+$POF file: Shaitan.pof
+$Detail distance: (0, 80, 220)
+
+#End

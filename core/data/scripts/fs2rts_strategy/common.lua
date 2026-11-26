@@ -11,6 +11,7 @@ local clamp, lower, vec, copyVec, distance2, objectValid, shipValid, shipAlive, 
     = U.clamp, U.lower, U.vec, U.copyVec, U.distance2, U.objectValid, U.shipValid, U.shipAlive, U.teamName, U.tableContainsSignature
 
 local function canAutoEngage(self,attacker,target)
+    if self.FogOfWarActive then return self:CanEngageContact(attacker,target) end
     if self.CanAutoEngage then return self:CanAutoEngage(attacker,target) end
     return self:AreEnemies(attacker,target)
 end

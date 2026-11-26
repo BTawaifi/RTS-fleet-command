@@ -53,6 +53,10 @@ end
 -- Same steps as the top-bar speed buttons. From pause, steps from the last speed.
 local TIME_SCALE_STEPS = {0.5, 1, 2, 4, 8, 16}
 
+function RTS:GetTimeScaleSteps()
+    return TIME_SCALE_STEPS
+end
+
 function RTS:StepTimeScale(delta)
     local current = (self.TimeScale or 1) > 0 and self.TimeScale or (self.LastNonZeroTimeScale or 1)
     local index = 1

@@ -12,6 +12,8 @@ function RTS:HandleUILeftClick(x,y)
         return true
     end
     if self:HandleFleetLifeClick(x,y) then return true end
+    if self:PointInside(self.HealthButtonRect,x,y) then self:ToggleShipHealth(); return true end
+    if self:PointInside(self.UnitMarkerButtonRect,x,y) then self.HideUnitMarkers=not self.HideUnitMarkers; return true end
     if self:PointInside(self.SceneButtonRect,x,y) then self.EnvironmentPicker=true; self:ClearInputGestures(); return true end
     if self:PointInside(self.ExitMenuButtonRect,x,y) then self:OpenExitMenu(); return true end
     if self.SetupActive then return self:HandleSetupClick(x,y) end
@@ -63,9 +65,21 @@ function RTS:OnMousePressed(button)
     self:BeginFrameProjection()
     self:DisarmObserverWeapons()
     if self.CinematicActive then local cfg=self.Config.Cinematic or {}; if cfg.AllowSkip~=false and cfg.SkipOnAnyInput~=false then self.SwallowMouseRelease=true; self:EndIntroCinematic(true) end; return end
-    if self.BattleCamActive then self:StopBattleCam(); self.SwallowMouseRelease=true; return end
+    if self.BattleCamActive then
+        self:StopBattleCam()
+        self.SwallowMouseRelease=true
+        return
+    end
     local x,y=io.getMouseX(),io.getMouseY()
     if self.PostBattleActive or self.ExitMenuActive then return end
+    if self.Sandbox then
+        if self.Sandbox.phase=="edit" then
+            self:OnSandboxMapPress(x,y,button)
+        elseif not self.Sandbox.mapView and bit.checkBit(button,1) then
+            self.RightDrag={x=x,y=y,startX=x,startY=y,moved=false}
+        end
+        return
+    end
     if self.SetupActive then return end
     if bit.checkBit(button,0) then
         if self:HandleMapUIPress(x,y) then self.LeftDrag=nil; self.MapDrag=nil; return end
@@ -96,6 +110,7 @@ function RTS:OnMouseMoved()
     if not self.Enabled or self.PossessedSignature~=nil or self.CinematicActive or self.PostBattleActive or self.ExitMenuActive then return end
     self:BeginFrameProjection()
     local x,y=io.getMouseX(),io.getMouseY()
+    if self.Sandbox and self.Sandbox.phase=="edit" then self:OnSandboxMapMove(x,y); return end
     if self.MapWindowDrag then self:UpdateMapWindowDrag(x,y); return end
     if self.MapPanDrag then
         local a=self:TacticalMapToWorld(self.MapPanDrag.x,self.MapPanDrag.y); local b=self:TacticalMapToWorld(x,y); local v=self:GetMapView()

@@ -137,6 +137,7 @@ function RTS:AILocalStrength(ship,point,radius,includeSupport,engagementTarget)
             local d=self:GetAIContextDistance(row,px,py,pz)
             if d<=radius then
                 local hostile,rawHostile=self:AIContextEnemies(ship,row,faction,team)
+                if hostile and self.FogOfWarActive then hostile=self:IsContactVisible(faction,other) end
                 -- Stations are fixed support, not offensive mobile fleet value.
                 local v=p.value*(p.station and .35 or 1)
                 local id=row.signature or sig(other)

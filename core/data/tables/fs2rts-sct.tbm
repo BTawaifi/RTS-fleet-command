@@ -156,4 +156,10 @@ $On Ship Depart:
 [
     if type(RTS) == "table" then RTS:OnShipDeparture(hv.Ship,hv.Method) end
 ]
+
+$Application: FS2_Open
+$On Ship Collision:
+[
+    if type(RTS) == "table" and RTS.Sandbox then RTS:OnSandboxShipCollision(hv.Ship,hv.ShipB) end
+]
 #End
