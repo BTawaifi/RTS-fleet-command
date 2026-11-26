@@ -15,6 +15,7 @@
 - Possessed ships use native cockpit muzzle-flash handling for fixed guns. External and chase views show the controlled ship.
 - Escalation picks a random nebula backdrop by default, including with Fog of War off. In **Scene**, pick a specific backdrop or choose **Off** for black space.
 - The **Icons** toggle hides world-space unit icons, brackets, and edge indicators. **HP** still controls health bars separately.
+- In a Sandbox battle, the free camera (Shift+C) keeps ship health bars while **HP** is on and hides them while it is off.
 
 ## 1.5.0
 
