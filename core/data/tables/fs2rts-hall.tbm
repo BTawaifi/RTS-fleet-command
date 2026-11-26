@@ -3,47 +3,68 @@ $Num Resolutions: 1
 
 $Main Hall
 +Name: Fleet Command
-+Bitmap: rts-mainhall
-+Mask: rts-mainhall-mask
++Bitmap: rts-hall
++Mask: rts-hall-mask
 +Music: MainHall1
-+Num Door Animations: 5
-+Door anim: rts-mainhall-slot
-+Door anim: rts-mainhall-slot
-+Door anim: rts-mainhall-slot
-+Door anim: rts-mainhall-slot
-+Door anim: rts-mainhall-slot
-+Door coords: 0 0 512 286
-+Door coords: 0 0 512 358
-+Door coords: 0 0 512 430
-+Door coords: 0 0 512 502
-+Door coords: 0 0 512 574
-+Door sounds: -1, -1
-+Door sounds: -1, -1
-+Door sounds: -1, -1
-+Door sounds: -1, -1
-+Door sounds: -1, -1
-+Door pan: 0.0
-+Door pan: 0.0
-+Door pan: 0.0
-+Door pan: 0.0
-+Door pan: 0.0
++Zoom To: 1440 1080
+
++Num Intercom Sounds: 3
++Intercom delay: 8000 15000
++Intercom delay: 8000 15000
++Intercom delay: 8000 15000
++Intercom sound: 38
++Intercom sound: 39
++Intercom sound: 40
++Intercom pan: 0.0
++Intercom pan: 0.0
++Intercom pan: 0.0
+
++Num Door Animations: 6
++Door anim: rts-hall-escalation
++Door anim: rts-hall-campaigns
++Door anim: rts-hall-techroom
++Door anim: rts-hall-readyroom
++Door anim: rts-hall-options
++Door anim: rts-hall-exit
++Door coords: 450 561 960 820
++Door coords: 565 202 749 364
++Door coords: 157 428 361 620
++Door coords: 267 142 435 308
++Door coords: 1354 428 1558 620
++Door coords: 1298 126 1449 300
++Door sounds: 43 44
++Door sounds: 43 44
++Door sounds: 34 35
++Door sounds: 23 24
++Door sounds: 32 33
++Door sounds: 36 37
++Door pan: 0.00
++Door pan: -0.22
++Door pan: -0.62
++Door pan: -0.55
++Door pan: 0.62
++Door pan: 0.51
 +Door mask value: 255
 +Door mask value: 254
 +Door mask value: 253
 +Door mask value: 252
 +Door mask value: 251
++Door mask value: 250
 +Door action: Script mn.startMission("FS2_RTS_Escalation.fs2")
 +Door action: Campaigns
++Door action: Techroom
 +Door action: Readyroom
 +Door action: Options
 +Door action: Exit
 +Door key: E
 +Door key: C
++Door key: T
 +Door key: R
 +Door key: O
 +Door key: Q
 +Door description: Configure a new fleet battle
 +Door description: Choose an installed campaign
++Door description: View ship and weapon specifications
 +Door description: Play the selected campaign
 +Door description: Change game settings
 +Door description: Close Fleet Command
