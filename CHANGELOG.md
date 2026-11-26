@@ -7,6 +7,7 @@
 - Subsystems and turrets can be targeted only with the camera close to the ship. Zoomed out, an attack order targets the whole ship.
 - An attack on a single subsystem or turret shows **ATTACK SUBSYSTEM** as the player order.
 - The critical-hull recovery notification no longer appears.
+- The Sandbox editor has a **SCENE** button with Fog of War, Asteroids and nebula backdrop options, applied when the battle starts.
 - The Sandbox placement map supports box selection, group dragging, right-drag rotation, Alt-drag duplication, and Delete for selected ships. Model-sized clearance rings, red overlap shading, a placement preview, and a distance scale help lay out battles.
 - Set Auto, Attack, Move Then Attack, or Kamikaze orders before launch. Warp In can be toggled independently. The GTA roster includes the GTSC Faustus, and the battle HUD has a pause and speed menu.
 - Export and import layouts. Saves remember orders and Warp In settings and can load earlier layouts.

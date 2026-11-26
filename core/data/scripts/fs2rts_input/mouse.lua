@@ -74,7 +74,7 @@ function RTS:OnMousePressed(button)
     if self.PostBattleActive or self.ExitMenuActive then return end
     if self.Sandbox then
         if self.Sandbox.phase=="edit" then
-            self:OnSandboxMapPress(x,y,button)
+            if not self.EnvironmentPicker then self:OnSandboxMapPress(x,y,button) end
         elseif not self.Sandbox.mapView and bit.checkBit(button,1) then
             self.RightDrag={x=x,y=y,startX=x,startY=y,moved=false}
         end

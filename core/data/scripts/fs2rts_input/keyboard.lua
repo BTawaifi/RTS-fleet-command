@@ -64,7 +64,8 @@ function RTS:OnKeyPressed(key,rawKey)
     end
     if self.Sandbox and (rawKey=="Esc" or rawKey=="Escape" or key=="Esc" or key=="Escape") then
         if not string.find(key,"Alt",1,true) then
-            if not self:CancelSandboxAction() then self:LeaveSandboxBattle() end
+            if self.EnvironmentPicker then self.EnvironmentPicker=false
+            elseif not self:CancelSandboxAction() then self:LeaveSandboxBattle() end
             self.EscapeKeyOverride=true
         end
         return

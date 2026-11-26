@@ -56,6 +56,7 @@ end
 
 function RTS:ResetState()
     self.StationUpgradeLockedTurrets=nil; self.SubsystemSight=nil
+    if self.RestoreSetupScene then self:RestoreSetupScene() end
     self.Sandbox=nil; self.SandboxDegreeOverride=nil
     self.BattleCamClean=false; self.BattleCamZoom=nil; self.HealthButtonRect=nil
     if self.ClearIntroScene then self:ClearIntroScene() end

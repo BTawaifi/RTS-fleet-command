@@ -11,6 +11,65 @@ local teamNames = {"friendly", "hostile"}
 local colors = {{91,205,255}, {255,105,100}}
 local researchShip="GTSC Faustus"
 
+-- The scene picker is the setup screen's own and edits SetupFogOfWar, SetupAsteroids and SetupBackdropChoice. The
+-- sandbox starts with all three off and hands the setup screen's choices back when it closes.
+local function takeSceneFields(rts,state)
+    state.setupScene={fog=rts.SetupFogOfWar,rocks=rts.SetupAsteroids,backdrop=rts.SetupBackdropChoice}
+    rts.SetupFogOfWar,rts.SetupAsteroids,rts.SetupBackdropChoice=false,false,"OFF"
+end
+
+function RTS:RestoreSetupScene()
+    local state=self.Sandbox
+    local saved=state and state.setupScene
+    if not saved then return end
+    self.SetupFogOfWar,self.SetupAsteroids,self.SetupBackdropChoice=saved.fog,saved.rocks,saved.backdrop
+    state.setupScene=nil
+end
+
+local function rockClearings(state)
+    local circles,reach={},0
+    for _,entry in ipairs(state.fleet) do
+        local ship=entry.ship
+        local position,radius=ship.Position,ship.Radius or 50
+        circles[#circles+1]={position=position,clearance=radius+400}
+        reach=math.max(reach,math.sqrt(position.x^2+position.z^2)+radius)
+    end
+    return circles,reach
+end
+
+-- Fog, the nebula backdrop and the rock field exist only while a battle runs, so the editor stays clear and a
+-- replay builds them again.
+local function applyScene(rts,state)
+    if not rts:SupportsBattleTerrain() then return end
+    local problems={}
+    if rts.SetupFogOfWar then
+        mn.runSEXP(string.format("(mission-set-nebula 1 %d)",rts.Config.Environment.SensorRange))
+        state.sceneFog=mn.isNebula()==true
+        if not state.sceneFog then problems[#problems+1]="FOG UNAVAILABLE" end
+    end
+    if rts.SetupBackdropChoice~="OFF" and not rts:SetNebulaBackdrop(rts.SetupBackdropChoice,true) then
+        problems[#problems+1]="NEBULA BACKDROP UNAVAILABLE"
+    end
+    if rts.SetupAsteroids then
+        local circles,reach=rockClearings(state)
+        rts:CreateAsteroidField(circles,reach,math.max(5000,math.min(extent,reach+3000)))
+        if not rts.AsteroidFieldActive then problems[#problems+1]="ASTEROIDS UNAVAILABLE" end
+    end
+    if #problems>0 then state.battleNotice=table.concat(problems,"  //  ") end
+end
+
+local function clearScene(rts,state)
+    if rts.AsteroidFieldActive then
+        rts.AsteroidFieldActive=false
+        rts.AsteroidFieldCleanupPending=true
+    end
+    if state.sceneFog then
+        mn.runSEXP(string.format("(mission-set-nebula 0 %d)",rts.Config.Environment.SensorRange))
+        state.sceneFog=nil
+    end
+    rts:ClearNebulaBackdrop()
+end
+
 local function catalog(rts)
     local list, seen, roles = {}, {}, {}
     for _, roster in ipairs({rts.Config.ProductionClasses, rts.Config.AI.BlueRoster, rts.Config.AI.RedRoster, rts.Config.AI.GoldRoster}) do
@@ -77,6 +136,7 @@ function RTS:OpenSandbox()
     self.Sandbox = {allowed=allowed, roles=roles, filters=filters, filter=1, roleChoices=roleChoices, role=1, sort=1, row=1,
         ship=classes[1], layout={}, heading=0, side=1, slot=1, zoom=1, cx=0, cz=0,
         phase="edit",buttons={},radii={},nextId=1,selection={},selected={},status="Select a ship and click the grid to place it."}
+    takeSceneFields(self,self.Sandbox)
     refreshRoster(self.Sandbox)
 end
 
@@ -95,6 +155,8 @@ function RTS:LeaveSandboxBattle()
     self.FreeCamActive=false
     self.KeyDown={}
     if state.phase=="edit" then
+        self:RestoreSetupScene()
+        self.EnvironmentPicker=false
         self.Sandbox=nil
     else
         state.speedMenu=false
@@ -103,6 +165,7 @@ function RTS:LeaveSandboxBattle()
             self:SetPaused(false)
         elseif self.TimeScale~=1 then self:SetTimeScale(1) end
         removeFleet(self,state)
+        clearScene(self,state)
         self:InvalidateShipList()
         state.phase="edit"
         state.result=nil
@@ -145,12 +208,19 @@ function RTS:StartSandboxBattle()
     state.mapView=false
     state.status=""
     state.battleNotice=nil
+    applyScene(self,state)
     Map.cancel(state)
     Orders.start(self,state)
     self:SetTimeScale(1)
 end
 
 function RTS:UpdateSandbox(dt,now)
+    -- A replay with rocks waits a couple of frames: the engine removes the old field between frames.
+    local restart=self.Sandbox.restartIn
+    if restart then
+        self.Sandbox.restartIn=restart-1
+        if restart<=1 then self.Sandbox.restartIn=nil; self:StartSandboxBattle() end
+    end
     self:SetRTSInputMode()
     self:DisarmObserverWeapons()
     if self.BattleCamActive then
@@ -370,6 +440,8 @@ function RTS:DrawSandbox()
         gr.setColor(3,12,21,240); gr.drawRectangle(x,y,x+size+395,y+size+78,true)
         gr.setColor(224,243,255,255); gr.drawString("SANDBOX // BATTLE EDITOR",x+12,y+9)
         button(self,state,"delete","DELETE",panel+w-100,y+4,100,false,#state.selection>0)
+        local sceneOn=self.SetupFogOfWar or self.SetupAsteroids or self.SetupBackdropChoice~="OFF"
+        button(self,state,"scene","SCENE",panel,y+4,100,sceneOn==true)
         y=y+35
         button(self,state,"side",state.side==1 and "SIDE: BLUE" or "SIDE: RED",panel,y,112)
         local selected=state.selection[1]
@@ -491,6 +563,7 @@ function RTS:DrawSandbox()
     gr.drawLine(scaleEnd,scaleY-3,scaleEnd,scaleY+3)
     self:DrawTextLine(km.." km",scaleEnd+7,scaleY-7,54)
     if speedX then drawSpeedOptions(self,state,speedX,speedY) end
+    if self.EnvironmentPicker and state.phase=="edit" then self:DrawFleetLifeOverlay(sw,sh) end
 end
 
 local function setHeading(state,heading)
@@ -595,6 +668,10 @@ function RTS:HandleSandboxClick(x,y,mouseButton)
     local state=self.Sandbox
     if bit.checkBit(mouseButton,1) then self.RightDrag=nil end
     if self.FreeCamActive then return end
+    if self.EnvironmentPicker then
+        if bit.checkBit(mouseButton,0) then self:HandleFleetLifeClick(x,y) end
+        return
+    end
     if state.phase=="battle" and bit.checkBit(mouseButton,0) and handleSpeedClick(self,state,x,y) then return end
     if bit.checkBit(mouseButton,0) and (state.phase~="edit")
         and self:PointInside(self.HealthButtonRect,x,y) then
@@ -628,7 +705,11 @@ function RTS:HandleSandboxClick(x,y,mouseButton)
                 if key=="back" then self:LeaveSandboxBattle()
                 elseif key=="delete" then self:DeleteSandboxSelection()
                 elseif key=="start" then self:StartSandboxBattle()
-                elseif key=="replay" then self:LeaveSandboxBattle(); self:StartSandboxBattle()
+                elseif key=="scene" then self.EnvironmentPicker=true; state.pick=nil
+                elseif key=="replay" then
+                    local hadRocks=self.AsteroidFieldActive
+                    self:LeaveSandboxBattle()
+                    if hadRocks then state.restartIn=2 else self:StartSandboxBattle() end
                 elseif key=="view" then state.mapView=not state.mapView
                 elseif key=="cinematic" then self:ToggleSandboxCinematic()
                 elseif key=="zoomIn" or key=="zoomOut" then
