@@ -12,6 +12,7 @@
 - Set Auto, Attack, Move Then Attack, or Kamikaze orders before launch. Warp In can be toggled independently. The GTA roster includes the GTSC Faustus, and the battle HUD has a pause and speed menu.
 - Export and import layouts. Saves remember orders and Warp In settings and can load earlier layouts.
 - Shift+C hides or restores cinematic text while the camera keeps running.
+- Random scene music now picks a different track each time and moves on to another if one cannot load.
 - Possessed ships use native cockpit muzzle-flash handling for fixed guns. External and chase views show the controlled ship.
 - Escalation picks a random nebula backdrop by default, including with Fog of War off. In **Scene**, pick a specific backdrop or choose **Off** for black space.
 - The **Icons** toggle hides world-space unit icons, brackets, and edge indicators. **HP** still controls health bars separately.
