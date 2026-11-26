@@ -2,8 +2,84 @@
 local _shared = require "fs2rts_input.common"
 local RTS, lower, shipValid = _shared.RTS, _shared.lower, _shared.shipValid
 
+local function sandboxAltKey(raw)
+    local key=string.lower(raw)
+    return key=="alt" or key=="left alt" or key=="right alt" or key=="lalt" or key=="ralt"
+end
+
+local function sandboxDeleteKey(raw)
+    local key=string.lower(raw)
+    return key=="delete" or key=="del"
+end
+
+local function sandboxPanKey(rts,key)
+    local controls=rts.Config.HomeworldControls or {}
+    return key=="Up" or key=="Down" or key=="Left" or key=="Right"
+        or key==(controls.PanForward or "W") or key==(controls.PanBackward or "S")
+        or key==(controls.PanLeft or "A") or key==(controls.PanRight or "D")
+end
+
 function RTS:OnKeyPressed(key,rawKey)
     if not self.Enabled or key==nil then return end
+    local cameraKey=(self.Config.HomeworldControls or {}).Cinematic or "C"
+    local raw=rawKey or key
+    if self.Sandbox and self.Sandbox.phase=="edit" then
+        if sandboxAltKey(raw) then self.Sandbox.alt=true end
+        if sandboxDeleteKey(raw) and self.Sandbox.degreeInput==nil then
+            self:DeleteSandboxSelection()
+            return
+        end
+    end
+    if raw=="F8" and self.PossessedSignature==nil and (self.BattleCamActive or not self.SetupActive
+        or self.Sandbox and self.Sandbox.phase~="edit") then
+        if not self.KeyDown[raw] then self:ToggleShipHealth() end
+        self.KeyDown[raw]=true
+        return
+    end
+    if (self.BattleCamActive or self.CinematicActive) and raw=="Shift" then return end
+    if self.CinematicActive and key=="Shift-"..cameraKey then
+        if not self.KeyDown[cameraKey] then self.IntroCinematicClean=not self.IntroCinematicClean end
+        self.KeyDown[cameraKey]=true
+        return
+    end
+    if self.BattleCamActive and (raw==cameraKey or key=="Shift-"..cameraKey) then
+        if not self.KeyDown[cameraKey] then
+            if string.find(key,"Shift",1,true) then self.BattleCamClean=not self.BattleCamClean
+            else self:StopBattleCam() end
+        end
+        self.KeyDown[cameraKey]=true
+        return
+    end
+    if self.Sandbox and self:HandleSandboxDegreeKey(raw) then return end
+    if (raw==cameraKey or key=="Shift-"..cameraKey) and string.find(key,"Shift",1,true)
+        and not self.ExitMenuActive and not self.PostBattleActive and not self.CinematicActive
+        and self.PossessedSignature==nil and (not self.SetupActive or self.Sandbox and self.Sandbox.phase~="edit") then
+        if not self.KeyDown[cameraKey] then
+            if self.Sandbox then self.Sandbox.mapView=false end
+            self.HealthButtonRect=nil
+            self:ToggleFreeCam()
+        end
+        self.KeyDown[cameraKey]=true
+        return
+    end
+    if self.Sandbox and (rawKey=="Esc" or rawKey=="Escape" or key=="Esc" or key=="Escape") then
+        if not string.find(key,"Alt",1,true) then
+            if self.EnvironmentPicker then self.EnvironmentPicker=false
+            elseif not self:CancelSandboxAction() then self:LeaveSandboxBattle() end
+            self.EscapeKeyOverride=true
+        end
+        return
+    end
+    if self.Sandbox then
+        local raw=rawKey or key
+        if self.Sandbox.phase~="edit" then
+            if raw==((self.Config.HomeworldControls or {}).Cinematic or "C") then
+                if not self.KeyDown[raw] then self:ToggleSandboxCinematic() end
+                self.KeyDown[raw]=true
+            elseif sandboxPanKey(self,raw) then self.KeyDown[raw]=true end
+        end
+        return
+    end
     if self.ExitMenuActive then
         if rawKey=='Esc' or rawKey=='Escape' or key=='Esc' or key=='Escape' then
             self:HandleExitMenuAction('resume'); self.EscapeKeyOverride=true
@@ -76,7 +152,7 @@ function RTS:OnKeyPressed(key,rawKey)
         end
         if not (({['1']=true,['2']=true,['3']=true,['4']=true})[rawEarly] or (rawEarly=='0' and string.find(key,'Alt',1,true))) then return end
     end
-    if self.BattleCamActive then if rawEarly==((self.Config.HomeworldControls or {}).Cinematic or "C") then if string.find(key,"Shift",1,true) then self:ToggleFreeCam() else self:StopBattleCam() end end; return end
+    if self.BattleCamActive then return end
     if key==self.Config.Pilot.ToggleKey then self:TogglePilotMode(); return end
     if self.PossessedSignature~=nil then
         -- Plain C is the native comm menu, so piloting uses Shift+C to hide the RTS HUD.
@@ -138,7 +214,11 @@ function RTS:ToggleChaseOnSelection()
 end
 
 function RTS:OnKeyReleased(key,rawKey)
+    if self.SandboxDegreeOverride==(rawKey or key) then self.SandboxDegreeOverride=nil end
     if not self.Enabled or key==nil then return end
+    if self.Sandbox and self.Sandbox.phase=="edit" then
+        if sandboxAltKey(rawKey or key) then self.Sandbox.alt=nil end
+    end
     -- The modifier may be released before F10, and pilot mode normally exits
     -- this handler early. Release the physical-key latch before either gate.
     local hintKey=(self.Config.HotkeyHintsKey or 'F10'):match('([^%-]+)$')
@@ -157,6 +237,22 @@ end
 
 function RTS:ShouldOverrideKey(key,rawKey)
     if self.Enabled~=true or key==nil then return false end
+    local raw=rawKey or key
+    local cinematic=(self.Config.HomeworldControls or {}).Cinematic or "C"
+    -- FSO needs the physical Shift press to form Shift+C with the next key.
+    if (self.BattleCamActive or self.CinematicActive) and raw=="Shift" then return false end
+    if self.BattleCamActive and (raw==cinematic or key=="Shift-"..cinematic) then return true end
+    if key=="Shift-"..cinematic and self.Sandbox and self.Sandbox.phase~="edit" then return true end
+    if raw=="F8" and self.PossessedSignature==nil and (self.BattleCamActive or not self.SetupActive
+        or self.Sandbox and self.Sandbox.phase~="edit") then return true end
+    if self.SandboxDegreeOverride==raw then return true end
+    if self.Sandbox then
+        local raw=rawKey or key
+        if self.Sandbox.phase=="edit" and sandboxDeleteKey(raw) then return true end
+        return not string.find(key,"Alt",1,true) and (sandboxPanKey(self,raw)
+            or raw==((self.Config.HomeworldControls or {}).Cinematic or "C")
+            or raw=="Esc" or raw=="Escape")
+    end
     if self.ExitMenuActive then return true end
     if key==(self.Config.HotkeyHintsKey or 'F10') or rawKey==(self.Config.HotkeyHintsKey or 'F10') then return true end
     if key==(self.Config.FleetCostToggleKey or 'F9') or rawKey==(self.Config.FleetCostToggleKey or 'F9') then return true end

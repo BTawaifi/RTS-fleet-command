@@ -73,7 +73,7 @@ function RTS:GetStationDefendTarget()
         -- a valid object, so a shipValid-only test let the whole player's fleet
         -- launch at a corpse that was already exploding. shipAlive also covers
         -- the dying flag, which is what a scripted kill leaves behind.
-        if self:IsPlayerEnemy(ship) and shipAlive(ship) then
+        if self:IsPlayerEnemy(ship) and shipAlive(ship) and (not self.FogOfWarActive or self:IsContactVisible("BLUE",ship)) then
             local d = ship.Position:getDistance(carrier.Position)
             if d <= radius and d < bestDistance then best, bestDistance = ship, d end
         end

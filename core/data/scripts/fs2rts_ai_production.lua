@@ -558,7 +558,7 @@ function RTS:UpdateAIProduction(now)
             local cap=self:GetFleetCap(kind)
             if state.queue and now>=state.queue.finishTime then
                 local queued=state.queue
-                local fitsCap=self:CountFactionCombatants(kind)+(queued.count or 1)<=cap
+                local fitsCap=self:CountFactionCombatants(kind)+(queued.count or 1)<=cap and self:HasShipCapacity(queued.count or 1)
                 if fitsCap and self:HoldCapitalForSpawnSlot(queued,station,queued.entry.class,queued.count,now,kind,"AI") then
                     -- A capital with no free rear slot stays queued and paid; see HoldCapitalForSpawnSlot.
                 elseif fitsCap then

@@ -9,6 +9,7 @@ require "fs2rts_selection"
 require "fs2rts_orders"
 require "fs2rts_input"
 require "fs2rts_environment"
+require "fs2rts_contacts"
 require "fs2rts_production"
 require "fs2rts_ai_production"
 require "fs2rts_station"
@@ -21,6 +22,7 @@ require "fs2rts_fleet_life"
 require "fs2rts_fleet_humanity"
 require "fs2rts_traitors"
 require "fs2rts_hud"
+require "fs2rts_sandbox"
 
 require("fs2rts_ai")(RTS)
 return RTS

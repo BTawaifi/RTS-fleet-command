@@ -1,0 +1,7 @@
+#Lua AI
+$Operator: ai-rts-sandbox-ram
+$Description: Steer a sandbox ship into the target at full forward thrust.
+$Target Parameter:
+  +Description: Target ship.
+  +Type: ship
+#End

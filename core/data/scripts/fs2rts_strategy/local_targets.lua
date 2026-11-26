@@ -102,10 +102,15 @@ function RTS:ValidateStrategicOrderTargets(now)
             local withdrawalTarget=shipAlive(ship) and shipAlive(target) and self:AreEnemies(ship,target) and not hostileTarget
             local friendlyGoal=shipAlive(target) and self:GetFactionKey(ship)==self:GetFactionKey(target)
                 and (state.mission=="SCREEN" or state.mission=="ESCORT" or state.mission=="REGROUP"
-                    or state.mission=="RETREAT" or state.mission=="LURE")
+                    or state.mission=="RETREAT" or state.mission=="LURE" or state.mission=="RECON")
             -- SCREEN normally guards the friendly station, but a screen wing
             -- assigned to an actual hostile must receive the same repair.
-            if hostileTarget or friendlyGoal or withdrawalTarget or not shipValid(target) then
+            if self.FogOfWarActive and withdrawalTarget and not self:IsContactVisible(self:GetFactionKey(ship),target) then
+                ship:clearOrders()
+                self.AIOrderState[sig]=nil
+                self:DropPursuit(sig)
+                self:AssignAIStrategicOrder(ship,self:GetFactionKey(ship),true)
+            elseif hostileTarget or friendlyGoal or withdrawalTarget or not shipValid(target) then
                 if hostileTarget or friendlyGoal then
                     local status,goalPresent=self:GetNativeObjectiveStatus(ship,state)
                     local repairInterval=(self.Config.AI.Doctrine or {}).NativeTargetRepairInterval or 6

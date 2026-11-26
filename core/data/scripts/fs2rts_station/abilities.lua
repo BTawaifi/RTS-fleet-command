@@ -61,7 +61,9 @@ function RTS:SurveyBlastArea(kind, pos, radius)
                 local dx, dz = p.x - pos.x, p.z - pos.z
                 local hull = ship.Radius or 0
                 if dx*dx + dz*dz <= reach + hull*hull then
-                    if self:AreEnemies(station, ship) then enemies = enemies + 1 else friends = friends + 1 end
+                    if self:AreEnemies(station,ship) then
+                        if not self.FogOfWarActive or self:IsContactVisible(kind,ship) then enemies=enemies+1 end
+                    else friends=friends+1 end
                 end
             end
         end
@@ -144,7 +146,7 @@ function RTS:UseReinforcementJump(kind)
     local a = self:GetFactionAbilityProfile(kind)
     local count=a.count or 1
     if a.kind~="reinforcement" or a.available==false then return false end
-    if self:CountCommittedCombatants(kind)+count > self:GetFleetCap(kind) then
+    if self:CountCommittedCombatants(kind)+count > self:GetFleetCap(kind) or not self:HasShipCapacity(count) then
         -- No cooldown: nothing was created, and a slot may open at any time.
         self:NoteAbilityRefusal(kind, "fleet cap reached")
         return false

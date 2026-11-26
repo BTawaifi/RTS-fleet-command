@@ -101,7 +101,7 @@ function RTS:RestorePilotTurretGroups()
     end
     self.PilotTurretGroups=nil; self.PilotTurretGroupIndex=nil; self.PilotTurretAppliedGroupIndex=nil; self.PilotTurretLastGroupIndex=nil
     self.PilotTurretFiring=false; self.PilotTurretFireLatched=false; self.PilotTurretFireStatusAt=nil
-    self.PilotTargetSubsystemIndex=0; self.PilotTargetSubsystemCount=0
+    self.PilotTargetSubsystemIndex=0
 end
 
 function RTS:SetPilotWeaponsHUD(active)

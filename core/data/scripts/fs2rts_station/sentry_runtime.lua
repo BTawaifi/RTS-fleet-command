@@ -158,7 +158,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Faction abilities (Command L3)
 -- ---------------------------------------------------------------------------
-function RTS:GetFactionAbilityProfile(kind)
+function RTS:GetFactionAbilityProfile(kind, priceReinforcement)
     local profile=self:GetFactionProfile(kind)
     local selected=profile and (profile.abilityKey and cfg(self).Ability[profile.abilityKey] or profile.ability)
     local species=self:GetFactionSpecies(kind)
@@ -170,7 +170,7 @@ function RTS:GetFactionAbilityProfile(kind)
         copy.kind=legacyKey=="GOLD" and "reinforcement" or legacyKey=="RED" and "surge" or "strike"
         ability=copy
     end
-    if ability.kind=="reinforcement" and ability.tier then
+    if priceReinforcement~=false and ability.kind=="reinforcement" and ability.tier then
         local result={}; for field,value in pairs(ability) do result[field]=value end
         local estimate=self:GetPurchaseEstimate(ability.class,ability.tier,ability.count or 1)
         result.cost=estimate and math.max(ability.cost or 0,estimate.cost) or (ability.cost or 0)

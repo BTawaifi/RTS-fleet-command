@@ -55,6 +55,7 @@ end
 -- point once and then sits there holding nothing.
 function RTS:IssuePursuitOrder(ship,target,priority,arrivalDistance)
     if not shipAlive(ship) or not shipAlive(target) then return false end
+    if self.FogOfWarActive and not self:IsContactVisible(self:GetFactionKey(ship),target) then return false end
     local sig=ship:getSignature()
     if self.FleetServices and self.FleetServices[sig] then return false end
     local point=copyVec(target.Position)
@@ -124,13 +125,13 @@ function RTS:IssueStrategicOrder(ship,target,label,mission,now,force,options)
     local destination=options and options.destination
     local subsystem=options and options.subsystem
     local subsystemIndex=options and options.subsystemIndex
-    if destination and (not self:IsFiniteVector(destination) or (mission~='REGROUP' and mission~='RETREAT')) then return false end
+    if destination and (not self:IsFiniteVector(destination) or (mission~='REGROUP' and mission~='RETREAT' and mission~='RECON')) then return false end
     if subsystem and (not enemies or not subsystem:isValid() or subsystem.HitpointsLeft<=0
         or not objectValid(subsystem:getParent()) or subsystem:getParent():getSignature()~=tsig
         or type(subsystemIndex)~='number' or subsystemIndex~=math.floor(subsystemIndex)
         or subsystemIndex<1 or subsystemIndex>#target
         or target[subsystemIndex].Name~=subsystem.Name) then return false end
-    local guard=(mission=="SCREEN" or mission=="ESCORT" or mission=="REGROUP" or mission=="RETREAT" or mission=="LURE") and not enemies and self:GetFactionKey(ship)==self:GetFactionKey(target)
+    local guard=(mission=="SCREEN" or mission=="ESCORT" or mission=="REGROUP" or mission=="RETREAT" or mission=="LURE" or (mission=="RECON" and destination)) and not enemies and self:GetFactionKey(ship)==self:GetFactionKey(target)
     if not guard and not enemies then
         -- Do not clear a valid order when a stale/invalid planner target is
         -- presented. This is the last gate before an engine attack goal.

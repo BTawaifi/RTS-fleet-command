@@ -63,7 +63,11 @@ function RTS:DrawTacticalMap(sw)
     gr.setColor(3,8,13,bgAlpha); gr.drawRectangle(x1,y1,x2,y2,true); gr.setColor(70,135,160,255); gr.drawRectangle(x1,y1,x2,y2,false)
     local ox,oy=self:WorldToTacticalMap(vec(0,0,0)); if ox>x1 and ox<x2 then gr.drawLine(ox,y1,ox,y2) end; if oy>y1 and oy<y2 then gr.drawLine(x1,oy,x2,oy) end
     local selectedSet={}; for _,sig in ipairs(self.Selected) do selectedSet[sig]=true end
-    local shipCount=#self:GetShipList(); local markerScale=(shipCount>80 and 0.8 or 1)*m.scale
+    local shipCount=#self:GetShipList()
+    if self.FogOfWarActive then
+        shipCount=self:CountFriendlyCombatants()+self:CountHostiles()
+    end
+    local markerScale=(shipCount>80 and 0.8 or 1)*m.scale
     -- The map rect, the view and the configured half extent are frame-invariant
     -- and were re-derived once per ship inside WorldToTacticalMap. They are
     -- resolved once here and handed to the mapping directly.
@@ -76,10 +80,10 @@ function RTS:DrawTacticalMap(sw)
     local contentBottom=y2-hintBand
     self:EachShip(function(ship)
         local faction=self:GetFactionKey(ship)
-        local draw=faction~=nil
-        if draw then local c=self:GetFactionColorTable(faction); gr.setColor(c[1],c[2],c[3],255) end
+        if faction==nil or not self:IsSelectableShip(ship) then return end
+        local c=self:GetFactionColorTable(faction); gr.setColor(c[1],c[2],c[3],255)
         local px,py,inView=self:WorldToTacticalMapIn(ship.Position,mapRect,mapView,mapHalf)
-        if draw and inView and ship.Name~=self.Config.ObserverShip then
+        if inView then
             local isStation=self:IsCommandStation(ship); local role=self:GetShipRole(ship)
             local big=isStation or role=="capital" or role=="heavy" or role=="juggernaut" or role=="escort"
             local radius=math.max(2,math.floor((isStation and 6 or role=="juggernaut" and 6 or big and 5 or 4)*markerScale))
@@ -154,7 +158,38 @@ function RTS:DrawMapWindowChrome(rect,v)
     self.MapButtonRects=b
 end
 
+function RTS:DrawHealthToggle(x,y,width,height)
+    self.HealthButtonRect={x1=x,y1=y,x2=x+width,y2=y+height}
+    self:DrawButton(self.HealthButtonRect,"HP",true,not self.HideShipHealth,false,true)
+end
+
+function RTS:ToggleShipHealth()
+    self.HideShipHealth=not self.HideShipHealth
+end
+
+function RTS:DrawProjectedShipHealth(ship,sw,sh)
+    if self.HideShipHealth or not self:IsSelectableShip(ship) then return end
+    local x,y=self:ProjectShip(ship,0)
+    if x and y and x>28 and x<sw-28 and y>10 and y<sh-25 then
+        self:DrawHullBarForShip(ship,x-24,y,x+24,y+20)
+    end
+end
+
+function RTS:DrawBattleCamHealth(sw,sh)
+    if self.Sandbox and self.Sandbox.fleet then
+        self:DrawSandboxHealth(sw,sh)
+        return
+    end
+    if self.HideShipHealth then return end
+    self:BeginFrameProjection()
+    local subject=self.BattleCamSignature
+    local target=self.BattleCamTargetSignature
+    if subject then self:DrawProjectedShipHealth(self:FindShipBySignature(subject),sw,sh) end
+    if target and target~=subject then self:DrawProjectedShipHealth(self:FindShipBySignature(target),sw,sh) end
+end
+
 function RTS:DrawHullBarForShip(ship, x1, y1, x2, y2)
+    if self.HideShipHealth then return end
     if not shipValid(ship) or x1 == nil or x2 == nil or y2 == nil then return end
     local pct=ship.HitpointsMax>0 and clamp(ship.HitpointsLeft/ship.HitpointsMax,0,1) or 0
     local thickness=self.Config.Selection.HullBarThickness or 5

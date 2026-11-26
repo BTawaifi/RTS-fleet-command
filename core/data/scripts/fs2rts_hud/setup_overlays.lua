@@ -2,6 +2,27 @@
 local _shared = require "fs2rts_hud.common"
 local RTS = _shared.RTS
 
+function RTS:DrawRosterLoading(sw,sh)
+    local warmup=self.RosterModelWarmup
+    local width=math.min(440,sw-32)
+    local left=(sw-width)/2
+    local top=(sh-124)/2
+    gr.setColor(3,10,18,245)
+    gr.drawRectangle(left,top,left+width,top+124,true)
+    gr.setColor(110,225,245,255)
+    self:DrawCenteredText("LOADING MODELS",left,left+width,top+18)
+    local progress=warmup.total==0 and 1 or warmup.processed/warmup.total
+    gr.setColor(25,55,66,255)
+    gr.drawRectangle(left+20,top+52,left+width-20,top+66,true)
+    if progress>0 then
+        gr.setColor(100,215,235,255)
+        gr.drawRectangle(left+20,top+52,left+20+(width-40)*progress,top+66,true)
+    end
+    gr.setColor(225,235,240,255)
+    self:DrawCenteredText(string.format("%d / %d",warmup.processed,warmup.total),left,left+width,top+83)
+    warmup.presented=true
+end
+
 function RTS:DrawSetupOverlay(sw,sh)
     local w=math.min(900,sw-32); local h=math.min(740,sh-32); local x1=(sw-w)/2; local y1=(sh-h)/2; local x2=x1+w; local y2=y1+h
     gr.setColor(2,7,12,190); gr.drawRectangle(x1,y1,x2,y2,true); gr.setColor(100,210,240,255); gr.drawRectangle(x1,y1,x2,y2,false)
@@ -30,7 +51,7 @@ function RTS:DrawSetupOverlay(sw,sh)
     row("distance","BASE DISTANCE",dist.name.." // "..tostring(math.floor((dist.distance or 18000)/1000)).." km","Minimum distance between command stations.")
     row("economy","ECONOMY",eco.name,"Starting command points and passive income.")
 
-    local keys=self:GetFactionKeys(); local pageSize=math.max(1,math.min(5,math.floor((h-418)/44)))
+    local keys=self:GetFactionKeys(); local pageSize=math.max(1,math.min(6,math.floor((h-418)/44)))
     self.SetupFactionPageSize=pageSize
     local pages=math.max(1,math.ceil(#keys/pageSize))
     local page=math.min(math.max(1,self.SetupFactionPage or 1),pages); self.SetupFactionPage=page
@@ -58,7 +79,9 @@ function RTS:DrawSetupOverlay(sw,sh)
         y=y+44
     end
     gr.setColor(145,175,190,255); self:DrawCenteredText("ELIMINATION // LAST COMMAND STATION STANDING",x1+24,x2-24,y+12)
-    local start={x1=x1+130,y1=y2-52,x2=x2-130,y2=y2-14}; self.SetupButtonRects.start=start; self:DrawButton(start,"START ESCALATION",self.SetupFactionCount>=2,true)
+    local start={x1=x1+164,y1=y2-52,x2=x2-130,y2=y2-14}; self.SetupButtonRects.start=start; self:DrawButton(start,"START ESCALATION",self.SetupFactionCount>=2,true)
+    local sandbox={x1=x1+26,y1=y2-52,x2=x1+156,y2=y2-14}
+    self.SetupButtonRects.sandbox=sandbox; self:DrawButton(sandbox,"SANDBOX",true,false,false,true)
     local scene={x1=x2-122,y1=y2-52,x2=x2-26,y2=y2-14}; self.SetupButtonRects.environment=scene
     self:DrawButton(scene,'SCENE',true,false)
     if self.SetupColorPicker then
@@ -81,24 +104,43 @@ end
 function RTS:DrawFleetLifeOverlay(sw,sh)
     self.FleetLifeButtonRects={}
     if self.EnvironmentPicker then
-        local w=math.min(560,sw-32); local x=(sw-w)/2; local y=math.max(48,(sh-220)/2)
-        gr.setColor(3,10,18,250); gr.drawRectangle(x,y,x+w,y+220,true)
-        gr.setColor(110,225,245,255); self:DrawCenteredText('MUSIC / NEBULA BACKDROP',x+12,x+w-12,y+12)
+        local terrain=self:SupportsBattleTerrain()
+        local height=terrain and 282 or 220
+        local w=math.min(560,sw-32); local x=(sw-w)/2; local y=math.max(24,(sh-height)/2)
+        gr.setColor(3,10,18,250); gr.drawRectangle(x,y,x+w,y+height,true)
+        gr.setColor(110,225,245,255); self:DrawCenteredText('BATTLE SCENE',x+12,x+w-12,y+12)
         self.EnvironmentButtonRects={}
+        if terrain then
+            local fog=self.SetupActive and self.SetupFogOfWar or self.FogOfWarActive
+            local rocks=self.SetupActive and self.SetupAsteroids or self.AsteroidFieldActive
+            local fogRect={x1=x+12,y1=y+40,x2=x+w/2-6,y2=y+68}
+            local rockRect={x1=x+w/2+6,y1=y+40,x2=x+w-12,y2=y+68}
+            self:DrawButton(fogRect,fog and 'FOG OF WAR: ON' or 'FOG OF WAR: OFF',self.SetupActive,fog)
+            self:DrawButton(rockRect,rocks and 'ASTEROIDS: ON' or 'ASTEROIDS: OFF',self.SetupActive,rocks)
+            if self.SetupActive then
+                self.EnvironmentButtonRects.fog=fogRect
+                self.EnvironmentButtonRects.asteroids=rockRect
+            end
+            local help=self.SetupActive and (self.Sandbox and 'Fog limits how far ships see. Asteroids fill the battlefield.' or 'Nebula limits contacts. Asteroids provide cover in battle lanes.') or 'Terrain is chosen before the battle starts.'
+            gr.setColor(145,175,190,255); self:DrawCenteredTextClipped(help,x+12,x+w-12,y+76)
+        end
         for index,kind in ipairs({'music','backdrop'}) do
-            local yy=y+46+(index-1)*65
-            local selected
-            if kind=='music' then selected=self.EnvironmentMusicIndex else selected=self.EnvironmentBackdropIndex end
-            local list=kind=='music' and self.Config.Music.Tracks or self.Config.Environment.NebulaBackdrops
-            local label=selected and (kind=='music' and list[selected].label or string.upper(list[selected])) or 'RANDOM AT START'
-            gr.setColor(225,235,240,255); self:DrawCenteredTextClipped(string.upper(kind)..': '..label,x+18,x+w-18,yy)
-            for i,action in ipairs({'prev','next','random'}) do
-                local bw=(w-48)/3; local rect={x1=x+12+(i-1)*(bw+12),y1=yy+22,x2=x+12+(i-1)*(bw+12)+bw,y2=yy+48}
-                self.EnvironmentButtonRects[kind..'_'..action]=rect
-                self:DrawButton(rect,action=='prev' and '< PREV' or action=='next' and 'NEXT >' or 'RANDOM',true,false)
+            local yy=y+46+(terrain and 62 or 0)+(index-1)*65
+            local music=kind=='music'
+            local allowed=music or self:CanPickNebulaBackdrop()
+            local selected=music and self.EnvironmentMusicIndex or (not music and (self.SetupActive and self.SetupBackdropChoice or self.EnvironmentBackdropIndex))
+            local list=music and self.Config.Music.Tracks or self.Config.Environment.NebulaBackdrops
+            local label=type(selected)=='number' and (music and list[selected].label or string.upper(list[selected])) or (selected=='OFF' and 'OFF' or 'RANDOM')
+            if not allowed then label='UNAVAILABLE' end
+            gr.setColor(225,235,240,255); self:DrawCenteredTextClipped((music and 'MUSIC: ' or 'NEBULA BACKDROP: ')..label,x+18,x+w-18,yy)
+            local actions=music and {'prev','next','random'} or {'prev','next','random','off'}
+            for i,action in ipairs(actions) do
+                local bw=(w-12*(#actions+1))/#actions; local rect={x1=x+12+(i-1)*(bw+12),y1=yy+22,x2=x+12+(i-1)*(bw+12)+bw,y2=yy+48}
+                if allowed then self.EnvironmentButtonRects[kind..'_'..action]=rect end
+                self:DrawButton(rect,action=='prev' and '< PREV' or action=='next' and 'NEXT >' or string.upper(action),allowed,not music and selected==string.upper(action))
             end
         end
-        local close={x1=x+w/2-65,y1=y+181,x2=x+w/2+65,y2=y+209}
+        local close={x1=x+w/2-65,y1=y+height-39,x2=x+w/2+65,y2=y+height-11}
         self.EnvironmentButtonRects.close=close; self:DrawButton(close,'CLOSE',true,false)
         return
     end

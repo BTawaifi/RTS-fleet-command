@@ -84,7 +84,13 @@ function RTS:DrawPostBattleOverlay(sw,sh)
             for _,citation in ipairs(self:GetRecordCitations(self.WingHistory[wing.id] or {})) do rows[#rows+1]='  WING CITATION // '..citation.reason end
         end
     else
-        for _,faction in ipairs(summary.factions or {}) do rows[#rows+1]=faction.label..' // '..(faction.eliminated and 'STATION LOST' or 'STATION PRESENT')..' // Mobile '..(faction.mobileShips or 0)..' / Installations '..(faction.installations or 0) end
+        for _,faction in ipairs(summary.factions or {}) do
+            local row=faction.label..' // '..(faction.eliminated and 'STATION LOST' or 'STATION PRESENT')
+            if not self.FogOfWarActive or self.FleetFateFinal or faction.key=="BLUE" then
+                row=row..' // Mobile '..(faction.mobileShips or 0)..' / Installations '..(faction.installations or 0)
+            end
+            rows[#rows+1]=row
+        end
     end
     if #rows==0 then rows[1]='No records yet.' end
     local capacity=math.max(1,math.floor((h-236)/21)); local offset=math.min(self.ReportOffset or 0,math.max(0,#rows-capacity)); self.ReportOffset=offset

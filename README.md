@@ -101,7 +101,7 @@ Player commands, direct piloting, autonomous planning, station service, and with
 - **Build a station worth defending.** Invest in Armor, Defenses, Logistics, and Command. Place sentries, unlock faction abilities, and bring damaged ships back for paid repair and rearm.
 - **Keep track of the ships you fought beside.** CREWS records this battle's flown ships, losses, escapes, and citations. Optional crew and casualty estimates stay hidden until you press F9.
 - **Fight beyond the loss of your station.** Withdraw your surviving fleet or continue the battle. Station outcomes and the final fate of your mobile forces are recorded separately.
-- **Set the pace and the scene.** Pause to issue orders, adjust time compression, pick music and a sky backdrop, or let the battle director follow the action. Rare announced splinter raids introduce new hostile ships.
+- **Set the pace and the scene.** Pause to issue orders, adjust time compression, pick music, enable nebula fog of war or an asteroid field, or let the battle director follow the action. Rare announced splinter raids introduce new hostile ships.
 
 Fleet Command is under active development. Balance and performance are still being tested, especially in large late-game fleets, twelve-team battles, and high time compression. Feedback and bug reports are welcome in the [discussion thread](https://www.hard-light.net/forums/index.php?topic=100151.0).
 

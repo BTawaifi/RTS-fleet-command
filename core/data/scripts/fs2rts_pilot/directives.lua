@@ -2,6 +2,11 @@
 local _shared = require "fs2rts_pilot.common"
 local RTS, shipAlive, shipValid, vec, objectValid = _shared.RTS, _shared.shipAlive, _shared.shipValid, _shared.vec, _shared.objectValid
 
+local function isPilotContact(rts,pilot,target)
+    return shipAlive(target) and rts:AreEnemies(pilot,target)
+        and (not rts.FogOfWarActive or rts:IsSelectableShip(target))
+end
+
 function RTS:GetPilotTacticalOrder()
     local pilot=self:GetPossessedShip()
     local withdrawal=shipValid(pilot) and self.Withdrawals and self.Withdrawals[pilot:getSignature()]
@@ -34,18 +39,18 @@ function RTS:GetPilotTacticalOrder()
         local pilot=self:GetPossessedShip()
         if shipAlive(pilot) then
             local target=pilot.Target
-            if not shipAlive(target) or not self:AreEnemies(pilot,target) then target=self:FindShipBySignature(self.PilotSuggestedTarget) end
-            if (not shipAlive(target) or not self:AreEnemies(pilot,target)) and self:UINow()>=(self.PilotSuggestedAt or -1) then
+            if not isPilotContact(self,pilot,target) then target=self:FindShipBySignature(self.PilotSuggestedTarget) end
+            if not isPilotContact(self,pilot,target) and self:UINow()>=(self.PilotSuggestedAt or -1) then
                 self.PilotSuggestedAt=self:UINow()+1
                 local nearest=math.huge
                 self:EachShip(function(candidate)
-                    if shipAlive(candidate) and self:AreEnemies(pilot,candidate) and candidate.Name~=self.Config.ObserverShip then
+                    if isPilotContact(self,pilot,candidate) and candidate.Name~=self.Config.ObserverShip then
                         local distance=pilot.Position:getDistance(candidate.Position)
                         if distance<nearest then target=candidate; nearest=distance end
                     end
                 end)
             end
-            if shipAlive(target) and self:AreEnemies(pilot,target) then
+            if isPilotContact(self,pilot,target) then
                 self.PilotSuggestedTarget=target:getSignature()
                 order={mission='ENGAGE',targetSignature=target:getSignature(),reason='HOSTILE_CONTACT'}
                 source='SUGGESTED TASK'
@@ -59,7 +64,7 @@ function RTS:GetPilotNavigationPoint(order)
     if not order then return nil end
     if order.destination and self:IsFiniteVector(order.destination) then return order.destination,'RALLY' end
     local target=order.targetSignature and self:FindShipBySignature(order.targetSignature)
-    if shipAlive(target) then return target.Position,'TARGET' end
+    if shipAlive(target) and (not self.FogOfWarActive or self:IsSelectableShip(target)) then return target.Position,'TARGET' end
 end
 
 function RTS:GetPilotObjectiveLines()
@@ -71,7 +76,7 @@ function RTS:GetPilotObjectiveLines()
     lines[1]=source..': '..task
     if order.targetSignature then
         local target=self:FindShipBySignature(order.targetSignature)
-        lines[2]=shipAlive(target) and ('TARGET: '..target.Name) or 'Target destroyed / unavailable'
+        lines[2]=shipAlive(target) and (not self.FogOfWarActive or self:IsSelectableShip(target)) and ('TARGET: '..target.Name) or 'Target destroyed / unavailable'
     end
     if order.operationPhase then lines[3]='PHASE: '..tostring(order.operationPhase):gsub('_',' ') end
     if order.posture then lines[3]=lines[3]..(lines[3]~='' and ' | ' or '')..tostring(order.posture):gsub('_',' ') end

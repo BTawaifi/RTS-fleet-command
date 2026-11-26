@@ -29,6 +29,7 @@ function RTS:SetAutoPlayerMode(enabled)
         -- alive with playerEconomy=true let UpdateAIProduction keep re-syncing to
         -- the player's CP and buying ships after the mode was switched off.
         self.AIStates.BLUE=nil
+        if self.AIRecon then self.AIRecon.BLUE=nil end
         self:EachShip(function(ship)
             if self:IsMovableFriendly(ship) and self.UserOrders[ship:getSignature()]==nil then
                 local sig=ship:getSignature(); self.AIOrderState[sig]=nil; self:ApplyPolicyToShip(ship,true)

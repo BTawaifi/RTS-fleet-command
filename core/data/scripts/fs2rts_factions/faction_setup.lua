@@ -82,7 +82,6 @@ function RTS:SetFactionChoice(kind,species)
     self.FactionSpecies=self.FactionSpecies or {}
     self.FactionSpecies[kind]=species
     self.RosterIndex=nil; self.FactionRosterCache=nil
-    if kind=="BLUE" and self.RosterModelWarmup and self.RosterModelWarmup.done then self:BuildProductionCatalog() end
     return true
 end
 

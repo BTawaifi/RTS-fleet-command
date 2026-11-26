@@ -437,15 +437,16 @@ function RTS:GetHoverOrderTarget(ship)
     local sig=ship:getSignature(); local order=self.UserOrders[sig]
     if order and order.targetSignature then
         local t=self:FindShipBySignature(order.targetSignature)
-        if shipValid(t) then return t,string.upper(order.kind or "ORDER") end
+        if shipValid(t) and (not self.FogOfWarActive or self:IsSelectableShip(t)) then return t,string.upper(order.kind or "ORDER") end
     end
     local ai=self.AIOrderState[sig]
+    if ai and ai.mission=="RECON" then return nil,nil end
     if ai and ai.targetSignature then
         local t=self:FindShipBySignature(ai.targetSignature)
-        if shipValid(t) then return t,ai.label or "TARGET" end
+        if shipValid(t) and (not self.FogOfWarActive or self:IsSelectableShip(t)) then return t,ai.label or "TARGET" end
     end
     local ok,target=pcall(function() return ship.Target end)
-    if ok and objectValid(target) then return target,"TARGET" end
+    if ok and objectValid(target) and (not self.FogOfWarActive or not shipValid(target) or self:IsSelectableShip(target)) then return target,"TARGET" end
     return nil,nil
 end
 
@@ -458,7 +459,7 @@ function RTS:GetHoverActionLabel(ship)
     local state=self.AIOrderState[sig]
     if state~=nil then return tostring(state.label or state.mission or "AI ORDER") end
     local ok,target=pcall(function() return ship.Target end)
-    if ok and objectValid(target) then return "ENGAGING "..tostring(target.Name or "TARGET") end
+    if ok and objectValid(target) and (not self.FogOfWarActive or not shipValid(target) or self:IsSelectableShip(target)) then return "ENGAGING "..tostring(target.Name or "TARGET") end
     return self:GetShipCommandLabel(ship)
 end
 

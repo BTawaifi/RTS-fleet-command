@@ -40,6 +40,14 @@ local function balanceDefinition(self)
         end
         rosters[kind]=entries
     end
+    -- The scalar AI cap is the largest active AI allocation; fleetCaps keeps each exact value.
+    local fleetCaps={}
+    local aiFleetCap=0
+    for _,kind in ipairs(self:GetFactionKeys()) do
+        local cap=self:GetFleetCap(kind)
+        fleetCaps[kind]=cap
+        if kind~="BLUE" then aiFleetCap=math.max(aiFleetCap,cap) end
+    end
     local difficultyIncome=difficulty.aiIncome or 1
     local durationAIIncome=duration.aiIncomeScale or 1
     local durationPlayerIncome=duration.playerIncomeScale or 1
@@ -49,14 +57,14 @@ local function balanceDefinition(self)
             baseLayout=self.ScenarioBaseLayoutId or layout.id or 'CIRCLE',
             factionCount=self.SetupFactionCount,autoPlayer=self.AutoPlayerMode==true},
         economy={playerStartingCP=economy.startCP,playerBaseIncomePerSecond=economy.income*durationPlayerIncome,
-            playerFleetCap=self.Config.Economy.FleetCap,aiStartingCP=economy.startCP*(ai.StartingCPScale or .92),
+            playerFleetCap=fleetCaps.BLUE,aiStartingCP=economy.startCP*(ai.StartingCPScale or .92),
             aiBaseIncomePerSecond=economy.income*durationAIIncome*difficultyIncome*(ai.IncomeScale or .95),
-            aiFleetCap=ai.FleetCap or 64,difficultyIncomeScale=difficultyIncome,
+            aiFleetCap=aiFleetCap,fleetCaps=fleetCaps,difficultyIncomeScale=difficultyIncome,
             escalationPlayerIncomeScale=durationPlayerIncome,escalationAIIncomeScale=durationAIIncome,
             aiBuildSpeed=difficulty.aiBuildSpeed or 1,buildTimeScale=duration.buildTimeScale or 1,
             bounties=self.Config.Bounties},
-        awareness={source='all living ships in StrategicThreatSnapshot',sensorLimited=false,
-            playerFogAffectsAI=false,stationThreatRadius=doctrine(self).ThreatRadius or ai.StationDefenseRadius,
+        awareness={source=self.FogOfWarActive and 'faction sensor contacts and public stations' or 'all living ships in StrategicThreatSnapshot',
+            sensorLimited=self.FogOfWarActive==true,playerFogAffectsAI=self.FogOfWarActive==true,stationThreatRadius=doctrine(self).ThreatRadius or ai.StationDefenseRadius,
             localEngageRadius=ai.LocalEngageRadius},
         costFormula=self.Config.CostFormula,playerCatalog=playerCatalog,aiRosters=rosters,
     }

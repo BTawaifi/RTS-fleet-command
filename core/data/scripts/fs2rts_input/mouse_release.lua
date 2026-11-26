@@ -9,6 +9,7 @@ function RTS:CanStartFacingDrag(x,y)
     if self:IsPointOnRTSUI(x,y) or self:IsPointOnTacticalMap(x,y) then return false end
     if #self:GetSelectedFriendlyShips()==0 then return false end
     if self:GetShipAtScreen(x,y,true,true)~=nil then return false end
+    if self:GetHostileSubsystemAtScreen(x,y)~=nil then return false end
     return true
 end
 
@@ -62,6 +63,7 @@ function RTS:OnMouseReleased(button)
     if self.MapPanDrag and bit.checkBit(button,2) then self.MapPanDrag=nil; return end
     if self.CinematicActive then return end
     local x,y=io.getMouseX(),io.getMouseY()
+    if self.Sandbox then self:HandleSandboxClick(x,y,button); return end
     if self.ExitMenuActive then
         if bit.checkBit(button,0) then self:HandleUILeftClick(x,y) end
         return
@@ -134,16 +136,26 @@ function RTS:OnMouseReleased(button)
         if self.LeftDrag then local dx=x-self.LeftDrag.x1; local dy=y-self.LeftDrag.y1; local threshold=self.Config.Selection.DragThresholdPixels; if dx*dx+dy*dy<=threshold*threshold then if not self:ExecuteArmedCommand(x,y) and not self:HandleDoubleClick(x,y) then self:SelectClick(x,y) end else self:SelectBox(self.LeftDrag.x1,self.LeftDrag.y1,x,y) end end
         self.LeftDrag=nil
     elseif bit.checkBit(button,1) then
-        if self.FollowOrbitDrag then self.FollowOrbitDrag=nil; return end
+        if self.FollowOrbitDrag then
+            local orbit=self.FollowOrbitDrag
+            self.FollowOrbitDrag=nil
+            if not orbit.moved and self.ArmedCommand==nil and #self:GetSelectedFriendlyShips()>0
+                and not self:IsPointOnRTSUI(x,y) and not self:IsPointOnTacticalMap(x,y) then
+                local hostile,index=self:GetHostileSubsystemAtScreen(x,y)
+                if hostile then self:IssueAttack(hostile,index) end
+            end
+            return
+        end
         local drag=self.RightDrag; self.RightDrag=nil
         if drag~=nil and drag.facingDrag then
             self.MovePreview=nil
-            local destination=self:ScreenToPlane(drag.x1,drag.y1,self.CameraFocus.y)
-            if destination==nil then return end
-            local facing=nil
-            if drag.moved then facing=self:ScreenToPlane(drag.worldX,drag.worldY,self.CameraFocus.y) end
-            self:IssueMove(destination,facing)
-            return
+            if drag.moved then
+                local destination=self:ScreenToPlane(drag.x1,drag.y1,self.CameraFocus.y)
+                if destination==nil then return end
+                local facing=self:ScreenToPlane(drag.worldX,drag.worldY,self.CameraFocus.y)
+                self:IssueMove(destination,facing)
+                return
+            end
         end
         if drag~=nil and drag.moved then return end
         if self.ArmedCommand~=nil then self.ArmedCommand=nil; self:SetStatus("Order cancelled",1.2); return end
@@ -152,6 +164,7 @@ function RTS:OnMouseReleased(button)
         local selected=self:GetSelectedFriendlyShips(); if #selected==0 then return end
         local hostile,subsystemIndex=self:GetHostileAtScreen(x,y); if hostile then self:IssueAttack(hostile,subsystemIndex); return end
         local friendly=self:GetShipAtScreen(x,y,true,false); if friendly then self:IssueGuard(friendly); return end
+        if drag and drag.facingDrag then x,y=drag.x1,drag.y1 end
         local destination=self:ScreenToPlane(x,y,self.CameraFocus.y); if destination then self:IssueMove(destination) end
     elseif bit.checkBit(button,2) then self.MiddleDrag=nil end
 end
@@ -164,7 +177,9 @@ function RTS:StepCameraZoom(steps)
 end
 
 function RTS:OnMouseWheel(delta)
-    if not self.Enabled or self.PossessedSignature ~= nil or self.CinematicActive or self.BattleCamActive or delta == nil or delta == 0 then return end
+    if not self.Enabled or self.PossessedSignature ~= nil or self.CinematicActive or delta == nil or delta == 0 then return end
+    if self.BattleCamActive then self:ZoomBattleCam(delta); return end
+    if self.Sandbox and self:OnSandboxWheel(delta,io.getMouseX(),io.getMouseY()) then return end
     local factor = self.Config.Camera.ZoomFactor
 
     if self.FollowSignature ~= nil then

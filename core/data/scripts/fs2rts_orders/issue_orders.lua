@@ -62,6 +62,7 @@ end
 
 -- subsystemIndex (optional) orders the attack on one live subsystem of the target.
 function RTS:IssueAttack(target,subsystemIndex)
+    if self.FogOfWarActive and not self:IsSelectableShip(target) then return end
     local ships={}
     local skippedNonStrike=false
     for _,ship in ipairs(self:GetSelectedFriendlyShips()) do
@@ -77,11 +78,11 @@ function RTS:IssueAttack(target,subsystemIndex)
     if wing~=nil then
         for _,sig in ipairs(wing.signatures or {}) do
             local member=self:FindShipBySignature(sig)
-            if shipAlive(member) and self:IsPlayerEnemy(member) then wingMembers=wingMembers+1 end
+            if shipAlive(member) and self:IsPlayerEnemy(member) and self:IsSelectableShip(member) then wingMembers=wingMembers+1 end
         end
     end
+    if not self:IsTargetableSubsystem(target,subsystemIndex) then subsystemIndex=nil end
     local subsystem=subsystemIndex and target[subsystemIndex]
-    if subsystem and not (subsystem:isValid() and subsystem.HitpointsLeft>0) then subsystemIndex=nil; subsystem=nil end
     local orderKind=(wingMembers>1 and not subsystem) and "attack_wing" or "attack"
     local formation=#ships>1 and {id=self:GetSelectedFormation(),members={}} or nil
     if formation then for _,ship in ipairs(ships) do formation.members[#formation.members+1]=ship:getSignature() end end
@@ -114,7 +115,7 @@ function RTS:UpdateAttackFormations(now,force)
                 end
             end
             local target=self:FindShipBySignature(order.targetSignature)
-            if #units>0 and shipAlive(target) then
+            if #units>0 and shipAlive(target) and (not self.FogOfWarActive or self:IsSelectableShip(target)) then
                 centre=centre/#units
                 local heading=target.Position-centre
                 local length=heading:getDistance(vec(0,0,0))
@@ -148,14 +149,24 @@ function RTS:UpdateAttackFormations(now,force)
     end
 end
 
+-- True when every selected ship other than the target is a field tender, so a guard click on a friendly
+-- ship still means "tend that ship". With any other ship selected, a tender guards like the rest.
+local function selectionIsOnlyTenders(self, ships, target)
+    for _, ship in ipairs(ships) do
+        if ship ~= target and not self:IsFieldTender(ship) then return false end
+    end
+    return true
+end
+
 function RTS:IssueGuard(target)
     local ships = self:GetSelectedFriendlyShips()
     if #ships == 0 or not self:IsFriendly(target) then return end
     local targetSig = target:getSignature()
     local now, supplied = mn.getMissionTime(), 0
+    local onlyTenders = selectionIsOnlyTenders(self, ships, target)
     for _, ship in ipairs(ships) do
         if ship ~= target then
-            if self:TrySupply(ship, target, now) then
+            if (onlyTenders or not self:IsFieldTender(ship)) and self:TrySupply(ship, target, now) then
                 supplied = supplied + 1
             else
                 self:SetUserOrder(ship, { kind = "guard", targetSignature = targetSig })

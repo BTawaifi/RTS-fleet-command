@@ -141,6 +141,14 @@ function RTS:GetSpawnFrame(anchor, class, slot, total, batch, preferred)
             end
         end
     end
+    if self.AsteroidFieldActive then
+        for rock in mn.getAsteroidList() do
+            if rock:isValid() then
+                local position=rock.Position
+                blockers[#blockers+1]={x=position.x,y=position.y,z=position.z,r=rock.Radius}
+            end
+        end
+    end
     local enemySeparation=self:GetEnemyBaseSeparation()
     local hostileStations={}
     for _, key in ipairs(self:GetLivingFactionKeys()) do

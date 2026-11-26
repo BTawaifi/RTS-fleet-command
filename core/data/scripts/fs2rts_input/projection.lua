@@ -223,14 +223,17 @@ end
 
 function RTS:ShouldHideObject(object)
     if not self.Enabled or object == nil or not object:isValid() then return false end
-    if object.Name == self.Config.ObserverShip then
-        return self.PossessedSignature == nil
+    local proxy=object.Name==self.Config.ObserverShip
+    if self.PossessedSignature ~= nil then
+        if proxy or object:getSignature()==self.PossessedSignature then
+            local external=gr.hasViewmode(VM_EXTERNAL) or gr.hasViewmode(VM_CHASE)
+                or gr.hasViewmode(VM_OTHER_SHIP)
+            if proxy then return external end
+            return not external
+        end
+        return false
     end
-    if self.PossessedSignature ~= nil and object:getSignature() == self.PossessedSignature then
-        return true
-    end
-    -- Hotfix 4 deliberately never render-suppresses combat units. Earlier sensor state
-    -- affects tactical information only; it can no longer make ships vanish because
-    -- of stale signatures, selection, object reuse, or render-hook timing.
-    return false
+    if proxy then return true end
+    return self.FogOfWarActive == true and self:IsPlayerEnemy(object)
+        and not self:IsContactVisible("BLUE", object)
 end

@@ -88,7 +88,7 @@ function RTS:GetShipAtScreen(mouseX, mouseY, includeFriendly, includeEnemies, ho
         local allowed = false
         if includeFriendly and kind=="BLUE" then allowed = true end
         if not allowed and includeEnemies and kind~=nil and kind~="BLUE" then allowed = true end
-        if not allowed then return end
+        if not allowed or (self.FogOfWarActive and not self:IsContactVisible("BLUE",ship)) then return end
         local position = ship.Position
         if position == nil then return end
         if gate ~= nil and not self:PassesScreenGate(gate, position) then return end
@@ -230,7 +230,6 @@ function RTS:CountBuildRows(sw, sh)
     while y + m.buildRowHeight <= limit do
         rows = rows + 1
         y = y + m.buildRowPitch
-        if rows >= 8 then break end
     end
     return math.max(1, rows)
 end

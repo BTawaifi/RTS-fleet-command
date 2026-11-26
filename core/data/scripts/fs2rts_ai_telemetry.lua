@@ -27,7 +27,7 @@ function RTS:ResetCoordinatedAI()
     self.AIProductionEmergency={}; self.StationHullPressure={}
     self.AIOperations={}; self.AIHomeThreatHistory={}
     self.AIHomeQuietSince={}; self.AIHomeQuietBaseline={}
-    self.AITauntNextAt={}
+    self.AITauntNextAt={}; self.AIRecon={}; self.AIFrontIntel={}
     self.AIStats={decisions=0,retained=0,switches=0,reissued=0,nativeChanges=0,completed=0,losses={},kills={},hits={},received={}}
     self.AIPrimaryReview={}; self.AIRetreatUntil={}; self.AISummaryAt=-100
     self.AIFrameSampleAt=-100; self.AIShipIndex=nil; self.AIProfileIndex=nil
@@ -325,7 +325,7 @@ function RTS:StartAITrace()
         planner='coordinated-v2',detailedUnitTelemetry=self.Config.AI.DetailedUnitTelemetry==true,
         detailedDecisionTelemetry=self.Config.AI.DetailedDecisionTelemetry==true,
         doctrine=doctrine(self),balance=balanceDefinition(self),
-        rosterModelWarmup={enabled=self.Config.AI.PrewarmRosterModels~=false,completed=warmup.done==true,
+        rosterModelWarmup={enabled=warmup.total~=nil,completed=warmup.done==true,
             loaded=warmup.loaded or 0,alreadyLoaded=warmup.alreadyLoaded or 0,failed=warmup.failed or 0,
             unsupported=warmup.unsupported==true},
         damageAttribution=self.CombatDamageTelemetry.registered and 'resolved shield and hull strength removed in ship_do_damage' or 'sampled station hull deltas; per-hit attribution unavailable',

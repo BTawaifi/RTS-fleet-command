@@ -90,6 +90,16 @@ function RTS:DrawTopBar(sw)
         limit=self.ExitMenuButtonRect.x2+m.gap
     end
 
+    if not self.SetupActive and cursor-limit>=m.pad(80) then
+        self:DrawHealthToggle(limit,math.floor((barH-btnH)/2),m.pad(68),btnH)
+        limit=self.HealthButtonRect.x2+m.gap
+    end
+    if not self.SetupActive and cursor-limit>=m.pad(100) then
+        local y=math.floor((barH-btnH)/2)
+        self.UnitMarkerButtonRect={x1=limit,y1=y,x2=limit+m.pad(88),y2=y+btnH}
+        self:DrawButton(self.UnitMarkerButtonRect,"ICONS",true,not self.HideUnitMarkers,false,true)
+        limit=self.UnitMarkerButtonRect.x2+m.gap
+    end
     if not self.SetupActive then
         local duration = self:GetEscalationProfile()
         if duration then

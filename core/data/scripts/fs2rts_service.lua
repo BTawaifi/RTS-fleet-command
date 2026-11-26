@@ -183,7 +183,8 @@ function RTS:GetFleetLocalThreat(ship)
             if distance<=radius and distance<best then
                 local profile=row.profile or self:AIProfile(other)
                 if profile.armed and distance<=(profile.range or 0)+(ship.Radius or 0)+(other.Radius or 0)+400
-                    and self:AIContextEnemies(ship,row,faction,team) then nearest,best=other,distance end
+                    and self:AIContextEnemies(ship,row,faction,team)
+                    and (not self.FogOfWarActive or self:IsContactVisible(faction,other)) then nearest,best=other,distance end
             end
         end
     end
@@ -196,6 +197,7 @@ function RTS:IsFleetFocusedByHostiles(ship,now)
         if faction~=kind then
             for _,attacker in pairs(attackers) do
                 if alive(attacker) and self:AreEnemies(ship,attacker)
+                    and (not self.FogOfWarActive or self:IsContactVisible(kind,attacker))
                     and ship.Position:getDistance(attacker.Position)<=config(self).DangerRadius then return true end
             end
         end

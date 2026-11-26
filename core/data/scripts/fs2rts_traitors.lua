@@ -72,7 +72,8 @@ function R:UpdateTraitorRaids(now)
         else
             local best,score
             for _,target in ipairs(self:GetShipList()) do
-                if U.shipAlive(target) and target.Name~=self.Config.ObserverShip and self:CanAutoEngage(unit,target) then
+                if U.shipAlive(target) and target.Name~=self.Config.ObserverShip and self:CanAutoEngage(unit,target)
+                    and (not self.FogOfWarActive or self:IsContactVisible('TRAITOR',target)) then
                     local distance=unit.Position:getDistance(target.Position)
                     local rank=(self:GetFactionKey(target)==raid.origin and 0 or 1000000)+distance
                     if not score or rank<score then best,score=target,rank end
@@ -81,6 +82,9 @@ function R:UpdateTraitorRaids(now)
             if best and raid.target~=best:getSignature() then
                 unit:clearOrders()
                 if unit:giveOrder(ORDER_ATTACK,best,nil,.8) then raid.target=best:getSignature() end
+            elseif self.FogOfWarActive and not best and raid.target then
+                unit:clearOrders()
+                raid.target=nil
             end
         end
     end

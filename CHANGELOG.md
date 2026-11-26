@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.5.1
+
+- The main hall has a new look: a hangar with the Escalation table, Campaign Room map, Tech Room and Options consoles, Ready Room door and Exit hatch. Each one lights up when hovered.
+- A tender selected together with other ships now guards when you right-click a friendly ship, like the rest of the group, instead of starting to tend that ship. A tender selected alone, or with only other tenders, still tends it.
+- Subsystems and turrets can be targeted only with the camera close to the ship. Zoomed out, an attack order targets the whole ship.
+- An attack on a single subsystem or turret shows **ATTACK SUBSYSTEM** as the player order.
+- The critical-hull recovery notification no longer appears.
+- The Sandbox editor has a **SCENE** button with Fog of War, Asteroids and nebula backdrop options, applied when the battle starts.
+- The Sandbox placement map supports box selection, group dragging, right-drag rotation, Alt-drag duplication, and Delete for selected ships. Model-sized clearance rings, red overlap shading, a placement preview, and a distance scale help lay out battles.
+- Set Auto, Attack, Move Then Attack, or Kamikaze orders before launch. Warp In can be toggled independently. The GTA roster includes the GTSC Faustus, and the battle HUD has a pause and speed menu.
+- Export and import layouts. Saves remember orders and Warp In settings and can load earlier layouts.
+- Shift+C hides or restores cinematic text while the camera keeps running.
+- Random scene music now picks a different track each time and moves on to another if one cannot load.
+- Possessed ships use native cockpit muzzle-flash handling for fixed guns. External and chase views show the controlled ship.
+- Escalation picks a random nebula backdrop by default, including with Fog of War off. In **Scene**, pick a specific backdrop or choose **Off** for black space.
+- The **Icons** toggle hides world-space unit icons, brackets, and edge indicators. **HP** still controls health bars separately.
+- In a Sandbox battle, the free camera (Shift+C) keeps ship health bars while **HP** is on and hides them while it is off.
+
+## 1.5.0
+
+- Open **Scene** in Escalation setup to toggle **Fog of War** and **Asteroids** independently. Both start off.
+- Fog of War uses retail FreeSpace 2 nebula density and a selectable nebula sky. Each faction shares 3 km sensor coverage. Hostile mobile ships and sentries outside coverage are hidden from the RTS camera, map and targeting, even when you pan or zoom into their position. Command stations remain public objectives.
+- Asteroids add 96 to 150 mixed-size rocks across the battlefield and outer approaches. With fog on, they can block sensor lines.
+- Start Escalation now shows model-loading progress for the selected factions and their support units.
+- In fog, each AI faction can send one spare fighter wing to scout an unobserved approach. Recent sightings briefly inform its estimate of enemy defenses. Attack orders still require a current contact.
+
+## 1.4.9
+
+This update follows up on player feedback about the menus, faction rosters, and larger battles.
+
+### Main menu and interface
+
+- Fleet Command opens to a new main menu. Choose **Escalation** for a new battle or **Campaigns** to select an installed campaign, then **Continue Campaign** to play it.
+- At 720p and above, all 12 factions fit on two doctrine pages. The build list uses the panel space available and can display more than eight ships per page on taller layouts.
+- Select an eligible friendly ship to see the **P** prompt, including when F10 hints are hidden. During possession, the return prompt shows **P** while running and **Esc** while paused.
+- Fixed the deprecated FreeSpace Open control warning that could appear when pressing **P**.
+
+### Faction rosters
+
+- Removed the Ares from GTA and added the missing Fenris to NTF.
+- GTA and both GTI factions use Centaur tenders. The Parliamentary Vasudan Empire and Hammer of Light use Scarab tenders.
+- Corrected the Centaur and Scarab subsystem definitions to match their models. This fixes the reported Centaur spawn crash.
+
+### Large battles
+
+- A 480-ship budget covers the observer, stations, sentries, and mobile ships. As factions lose stations, the mobile allowance is recalculated among survivors. With Command upgraded, 12 factions get 30–31 mobile slots each. At 11 factions that becomes 34–35.
+- Defeated fleets can keep fighting and still count toward the live limit. Paid builds wait until the whole wing fits. Reinforcement abilities check for room before charging command points or starting cooldown.
+
+### Open reports
+
+- The crash after winning and clicking **Restart** remains under investigation. Controlled restart checks completed without reproducing it.
+- Reports of destroyers banking away or failing to fire beams remain under investigation.
+- The new menu and fleet-cap redistribution still need a full in-game playthrough.
+
+### Manual install
+
+Use the folder name `RTS-fleet-command-1.4.9` in your `-mod` command line. Remove `-start_mission FS2_RTS_Escalation` from old shortcuts to reach the new menu. Fully exit FreeSpace Open before switching versions.
+
 ## 1.4.7
 
 This release answers the player feedback on the Hard-Light thread: Shivan bombers

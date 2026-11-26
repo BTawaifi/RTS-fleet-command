@@ -105,7 +105,7 @@ function RTS:ResolveAttackWingTarget(order, excludedSignature)
     local function eligible(signature)
         if signature==excludedSignature then return nil end
         local target=self:FindShipBySignature(signature)
-        if shipAlive(target) and self:IsPlayerEnemy(target) then return target end
+        if shipAlive(target) and self:IsPlayerEnemy(target) and self:IsSelectableShip(target) then return target end
     end
     local target=eligible(order.targetSignature)
     if target~=nil then return target end
@@ -140,7 +140,7 @@ function RTS:GetShipCommandLabel(ship)
     if self:IsStaticDefense(ship) then return "SENTRY DEFENSE: AUTO TURRETS" end
     local order=self.UserOrders[ship:getSignature()]
     if order~=nil then
-        if order.kind=="attack" then return "PLAYER ORDER: ATTACK"
+        if order.kind=="attack" then return order.subsystemIndex and "PLAYER ORDER: ATTACK SUBSYSTEM" or "PLAYER ORDER: ATTACK"
         elseif order.kind=="attack_wing" then return "PLAYER ORDER: ATTACK WING"
         elseif order.kind=="guard" then return "PLAYER ORDER: GUARD"
         elseif order.kind=="move" then return "PLAYER ORDER: MOVE"
@@ -160,7 +160,8 @@ function RTS:FindNearestHostile(position,attacker)
     local best = nil
     local bestDistance = math.huge
     self:EachShip(function(ship)
-        if self:IsPlayerEnemy(ship) and (not attacker or not self.CanAutoEngage or self:CanAutoEngage(attacker,ship)) then
+        if self:IsPlayerEnemy(ship) and (not attacker or not self.CanAutoEngage or self:CanAutoEngage(attacker,ship))
+            and (not self.FogOfWarActive or self:IsContactVisible("BLUE",ship)) then
             local distance = ship.Position:getDistance(position)
             if distance < bestDistance then best, bestDistance = ship, distance end
         end

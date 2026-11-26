@@ -54,7 +54,7 @@ end
 -- an order. Widening the world drag would put hostile hulls into a move
 -- gesture's selection.
 function RTS:IsMapSelectableTarget(ship)
-    if not shipValid(ship) or ship.Name == self.Config.ObserverShip then return false end
+    if not self:IsSelectableShip(ship) then return false end
     if self:IsFriendly(ship) then return true end
     return self:IsPlayerEnemy(ship)
 end

@@ -195,13 +195,13 @@ function RTS:SetRTSInputMode()
     -- Keep native button actions (weapon cycling, target commands, etc.) from
     -- leaking through while the mouse is being used as an RTS cursor. Continuous
     -- fire bindings are additionally neutralized by DisarmObserverWeapons().
-    self:SetButtonControlMode(LUA_OVERRIDE_BUTTON_CONTROL)
+    self:SetButtonControlMode(BUTTON_CONTROL_LUA_OVERRIDE)
     -- Still every frame: this drops button presses accumulated since last frame.
     if self.ControlInfo ~= nil then self.ControlInfo.clearLuaButtonInfo() end
 end
 
 function RTS:SetPilotInputMode()
-    self:SetButtonControlMode(NORMAL_BUTTON_CONTROLS)
+    self:SetButtonControlMode(BUTTON_CONTROL_NORMAL)
 end
 
 function RTS:DisarmObserverWeapons()
@@ -290,22 +290,92 @@ function RTS:SpawnSentryDefenses()
     return spawned
 end
 
-function RTS:CreateOptionalAsteroidField()
-    if not self.SetupAsteroids then return end
-    -- Build a sparse passive field above the normal fleet flight plane so it
-    -- adds terrain without turning current straight-line AI orders into traps.
-    -- mn.runSEXP returns false on a parse error without raising, so both
-    -- results have to be checked: the log line used to claim success
-    -- unconditionally while the field simply did not exist.
-    local okToggle=mn.runSEXP("(toggle-asteroid-field true)")
-    local okConfig=mn.runSEXP('(config-asteroid-field 24 0 0 -18000 18000 4000 9000 -18000 18000 false -500 500 -500 500 -500 500 "Brown")')
-    if okToggle==true and okConfig==true then
-        self:Log("Created optional 24-asteroid upper-plane field")
-    else
-        self:Log("Asteroid field FAILED to configure (toggle="..tostring(okToggle).." config="..tostring(okConfig)..") - the field is not present")
+local function randomBetween(lo,hi)
+    return lo+(hi-lo)*math.random()
+end
+
+local function asteroidPositionClear(candidate,radius,stations,placed)
+    for _,station in ipairs(stations) do
+        if candidate:getDistance(station.position)<station.clearance+radius then return false end
+    end
+    for _,other in ipairs(placed) do
+        if candidate:getDistance(other.position)<other.radius+radius+45 then return false end
+    end
+    return true
+end
+
+local function placeAsteroid(radius,angle,band,extent,stations,placed)
+    local height=radius>=90 and radius*0.35 or 230
+    for attempt=1,36 do
+        local heading=angle+randomBetween(-math.pi/16,math.pi/16)
+        if attempt>24 then heading=math.random()*2*math.pi end
+        local x,z=math.cos(heading),math.sin(heading)
+        -- Reach farther into diagonal approaches while staying in the command arena.
+        local limit=extent*(0.35+0.65/math.max(math.abs(x),math.abs(z)))
+        local reach=math.sqrt(randomBetween(band[1]^2,band[2]^2))*limit
+        local candidate=vec(x*reach,randomBetween(-height,height),z*reach)
+        if asteroidPositionClear(candidate,radius,stations,placed) then return candidate end
     end
 end
 
+function RTS:CreateOptionalAsteroidField()
+    if not self.SetupAsteroids then return end
+
+    local stations={}
+    local stationReach=0
+    for _,kind in ipairs(self:GetFactionKeys()) do
+        local station=self:GetFactionCommandShip(kind)
+        if shipValid(station) then
+            local position=station.Position
+            stations[#stations+1]={position=position,clearance=math.max(2000,station.Radius+1000)}
+            stationReach=math.max(stationReach,math.sqrt(position.x^2+position.z^2))
+        end
+    end
+    if #stations<2 then return end
+    self:CreateAsteroidField(stations,stationReach,self:GetCommandArenaHalfExtent()-600)
+end
+
+-- Fills the area within `extent` metres of the origin with rocks. `stations` lists {position, clearance} circles
+-- that stay clear of rocks and `stationReach` is the farthest of them from the origin.
+function RTS:CreateAsteroidField(stations,stationReach,extent)
+    local outerStart=clamp((stationReach+1000)/extent,0.73,0.92)
+    local inner={0.05,0.45}
+    local flank={0.38,math.max(0.77,outerStart)}
+    local outer={outerStart,1}
+    local bands={outer,flank,inner,flank,outer}
+    local rotation=math.random()*2*math.pi
+    local bound=math.ceil(extent+1200)
+    local count=clamp(math.floor(72+extent/800),96,150)
+    local enabled=mn.runSEXP("(toggle-asteroid-field ( true ))")
+    -- The passive debris spawner can mix native models at their actual sizes.
+    local configured=enabled and mn.runSEXP(string.format(
+        '(config-debris-field %d 0 %d %d -1500 1500 %d %d ( false ) "RTS Rock Shard" "RTS Rock Fragment" "RTS Rock Boulder" "RTS Rock Crag" "RTS Rock Mass")',
+        count,-bound,bound,-bound,bound))
+    local rocks={}
+    for rock in mn.getAsteroidList() do rocks[#rocks+1]=rock end
+    local placed={}
+    if configured and #rocks==count then
+        table.sort(rocks,function(a,b) return a.Radius>b.Radius end)
+        for index,rock in ipairs(rocks) do
+            local angle=rotation+(index*5%16)*2*math.pi/16
+            local band=bands[(index-1)%#bands+1]
+            local radius=rock.Radius
+            local position=placeAsteroid(radius,angle,band,extent,stations,placed)
+            if not position then break end
+            placed[#placed+1]={position=position,radius=radius}
+        end
+    end
+    if #placed~=count then
+        self.AsteroidFieldCleanupPending=configured
+        self:Log("Asteroid field unavailable (created "..#rocks..", placed "..#placed..")")
+        self:SetStatus("Asteroid field could not be created",5)
+        return
+    end
+
+    for index,rock in ipairs(rocks) do rock.Position=placed[index].position end
+    self.AsteroidFieldActive=true
+    self:Log("Created "..count.." asteroids across the battlefield and outer approaches")
+end
 
 function RTS:EliminateFaction(kind,killerFaction)
     if not self:IsFactionEnabled(kind) or self:IsFactionEliminated(kind) then return end
@@ -368,74 +438,61 @@ function RTS:EliminateFaction(kind,killerFaction)
 end
 
 function RTS:BeginRosterModelWarmup()
-    self.RosterModelWarmup=nil
-    if not (self.Config.AI and self.Config.AI.PrewarmRosterModels~=false) then
-        self:BuildShipCostMap(); self:BuildProductionCatalog(); return
-    end
-    -- The warmup IS the cost-map build now. PrimeRosterCostMap collects the
-    -- roster without paging anything; each tick pages exactly one model and
-    -- prices it, so the 63 model_load() calls that used to land in one frame are
-    -- spread one per frame and the progress bar measures real work.
-    local pending=self:PrimeRosterCostMap() or {}
-    local firstClass=tb.ShipClasses[pending[1]]
-    if firstClass==nil or type(firstClass.isModelLoaded)~='function' then
-        -- No isModelLoaded: fall back to the synchronous path rather than
-        -- pretending the roster is priced.
-        self:Log('Roster model prewarm unavailable; pricing synchronously')
-        self:BuildShipCostMap(); self:BuildProductionCatalog()
-        self.RosterModelWarmup={done=true,unsupported=true}
-        return
-    end
-    self.RosterModelWarmup={classes=pending,nextIndex=1,loaded=0,alreadyLoaded=0,failed=0,done=#pending==0}
-    if #pending>0 then
-        self.StatusMessage='Preparing fleet models 0/'..tostring(#pending)
-        self.StatusUntil=math.huge
-    end
+    self:PrimeRosterCostMap()
+    self.RosterModelWarmup={total=self:RosterPendingCount(),processed=0,loaded=0,alreadyLoaded=0,failed=0}
 end
 
 function RTS:ProcessRosterModelWarmup()
     local warmup=self.RosterModelWarmup
-    if warmup==nil or warmup.done then return end
-    -- One class per frame. LoadRosterModelStep pops from RosterPending, which
-    -- PrimeRosterCostMap filled in the same order.
-    local before=self:RosterPendingCount()
-    local more=self:LoadRosterModelStep()
-    warmup.nextIndex=warmup.nextIndex+1
-    local completed=before-self:RosterPendingCount()
-    if completed==0 then completed=1 end
-    warmup.loaded=warmup.loaded+1
-    if not more or self:RosterPendingCount()==0 then
+    if not warmup or warmup.done then return end
+    if self:RosterPendingCount()>0 then
+        local loaded,resident=self:LoadRosterModelStep()
+        warmup.processed=warmup.processed+1
+        if not loaded then warmup.failed=warmup.failed+1
+        elseif resident then warmup.alreadyLoaded=warmup.alreadyLoaded+1
+        else warmup.loaded=warmup.loaded+1 end
+    end
+    if self:RosterPendingCount()==0 then
         warmup.done=true
-        -- Catalog can only be built once every class is priced.
-        self:BuildProductionCatalog()
-        self.StatusMessage='Configure escalation battle, then START.'
-        self.StatusUntil=math.huge
-        self:Log(string.format('Roster model prewarm complete: priced=%d of %d',warmup.loaded,#warmup.classes))
-    else
-        self.StatusMessage='Preparing fleet models '..tostring(warmup.nextIndex-1)..'/'..tostring(#warmup.classes)
-        self.StatusUntil=math.huge
+        self:Log(string.format("Roster models: %d loaded, %d resident, %d failed",
+            warmup.loaded,warmup.alreadyLoaded,warmup.failed))
     end
 end
 
-function RTS:FinishRosterModelWarmup()
-    while self.RosterModelWarmup and not self.RosterModelWarmup.done do
-        self:ProcessRosterModelWarmup()
+function RTS:PrepareScenarioStart()
+    if not self.SetupActive or self.ScenarioStartQueued then return false end
+    self:UpdateFactionCount()
+    if self.SetupFactionCount<2 then self:SetStatus("Select at least one enemy faction",3); return false end
+    for _,kind in ipairs(self:GetFactionKeys()) do
+        local def=self:GetFactionDefinition(kind)
+        local team=def and mn.Teams[def.team]
+        if not team or not team:isValid() then
+            self:SetStatus("Faction IFF unavailable: "..tostring(def and def.team or kind),5)
+            return false
+        end
     end
+    self:ResolveRandomFactionSpecies()
+    self:BeginRosterModelWarmup()
+    return true
+end
+
+function RTS:QueueScenarioStart()
+    if not self:PrepareScenarioStart() then return end
+    self:ClearInputGestures()
+    self.ScenarioStartQueued=true
 end
 
 function RTS:StartScenario()
-    if not self.SetupActive then return end
-    self:UpdateFactionCount(); if self.SetupFactionCount<2 then self:SetStatus("Select at least one enemy faction",3); return end
-    for _,kind in ipairs(self:GetFactionKeys()) do
-        local def=self:GetFactionDefinition(kind); local team=def and mn.Teams[def.team]
-        if not team or not team:isValid() then self:SetStatus("Faction IFF unavailable: "..tostring(def and def.team or kind),5); return end
-    end
+    if not self:PrepareScenarioStart() then return end
+    repeat self:ProcessRosterModelWarmup() until self.RosterModelWarmup.done
+    self:LaunchScenario()
+end
+
+function RTS:LaunchScenario()
     -- Mission paging invalidates native weapon resources even when the Lua
     -- module and registered hooks survive a restart.
     self.FighterBlastVariantsLoaded={}
     self.SpawnLoadoutWeaponsLoaded={}
-    self:FinishRosterModelWarmup()
-    self:ResolveRandomFactionSpecies()
     self:BuildProductionCatalog()
     local economy=self.Config.Setup.Economies[self.SetupEconomyIndex]; local duration=self:GetEscalationProfile(); self.CommandPoints=economy.startCP; self.ActiveIncomePerSecond=economy.income*(duration.playerIncomeScale or 1)
     self.AutoPlayerMode=self.SetupAutoMode==true
@@ -446,7 +503,6 @@ function RTS:StartScenario()
     self:ClearSetupBackdrop()
     self:ApplyConfiguredBaseSpacing()
     if not self:SpawnFactionStations() then
-        self:CreateSetupBackdrop()
         self:SetStatus("Could not initialize every command station",5); return
     end
     self.SetupActive=false; self.GameStatus="ACTIVE"; self.FactionEliminated={}; self.BlueEliminated=false; self.RedEliminated=false; self.GoldEliminated=false
@@ -454,17 +510,21 @@ function RTS:StartScenario()
     self.BattleVictor=nil; self.PostBattleActive=false; self.PostBattleResult=nil
     self:ResetFleetLife()
     self.ScenarioStartTime=mn.getMissionTime(); self.LastIncomeTime=self.ScenarioStartTime; self.StatusUntil=self:UINow()+6; self.StatusMessage=self.AutoPlayerMode and ("ESCALATION STARTED // "..self:GetFactionDisplayName("BLUE").." AUTO MODE") or "ESCALATION STARTED"
+    if self:SupportsBattleTerrain() then
+        local fogReady=self:SetBattleFog(self.SetupFogOfWar)
+        if not fogReady then self:SetStatus("Requested fog state could not be applied",5) end
+        if not self:SetNebulaBackdrop(self.SetupBackdropChoice,true) then
+            self:SetStatus("Nebula backdrop unavailable",5)
+        end
+        self:CreateOptionalAsteroidField()
+    end
     self.CombatTelemetryEnabled=true; self:RegisterBaseDamageProtection(); self:RegisterBaseDamageTelemetry(); self:RegisterCombatDamageTelemetry(); self:RegisterStationBeamHitHook(); self:StartAITrace(); self:SetMissionFocusPolicy(true)
     self:ScaleCommandStationsForEscalation(); self:CaptureBaseHullBaseline()
-    self:CreateOptionalAsteroidField()
     self:ResetStationState()
     if self.SetupSentries then self:SpawnSentryDefenses() end
     self:InitializeAIStates(self.ScenarioStartTime); self:InitializeUnitOrders(); self:SetTimeScale(1)
     self.BattleSummary=nil; self.MusicMuted=false; self:SetMusicMuted(false,true)
     if ad and ad.playMusic then self:SetEnvironmentMusic(self.SetupMusicChoice or 'RANDOM',true) end
-    -- The mission's own nebula is the default sky; 2D backdrops are an explicit pick.
-    local sky=self.SetupBackdropChoice or 'RANDOM'
-    if mn.addBackgroundBitmapNew and (sky~='RANDOM' or self.Config.Environment.RandomBackdropOnStart) then self:SetNebulaBackdrop(sky,true) end
     self:ShowAnnouncement("TIER 1 // ESCALATION BEGINS",4,"BLUE")
 end
 
@@ -484,7 +544,9 @@ function RTS:CycleSetupValue(kind,delta)
 end
 
 function RTS:HandleSetupClick(x,y)
+    if self.ScenarioStartQueued then return true end
     if self.EnvironmentPicker then return self:HandleFleetLifeClick(x,y) end
+    if self:PointInside(self.SetupButtonRects.sandbox,x,y) then self:OpenSandbox(); return true end
     for index,rect in pairs(self.SetupColorRects or {}) do
         if self:PointInside(rect,x,y) then
             if index=="random" then self:RandomizeFactionColors(); self:ApplyFactionVisuals()
@@ -510,7 +572,7 @@ function RTS:HandleSetupClick(x,y)
             elseif id=="red" then self.SetupOpponents.RED=not self.SetupOpponents.RED; self:UpdateFactionCount()
             elseif id=="gold" then self.SetupOpponents.GOLD=not self.SetupOpponents.GOLD; self:UpdateFactionCount()
             elseif id=="environment" then self.EnvironmentPicker=true
-            elseif id=="start" then self:StartScenario() end
+            elseif id=="start" then self:QueueScenarioStart() end
             return true
         end
     end
@@ -521,6 +583,7 @@ function RTS:OnGameplayStart()
     if not self:IsRTSMission() then self.Enabled = false; return end
     self.Enabled = true
     self:ResetState()
+    if self:SupportsBattleTerrain() then self:SetBattleFog(false) end
     self.PreviousMouseControl = io.MouseControlStatus
     io.MouseControlStatus = false
     io.setCursorHidden(false)
@@ -537,16 +600,10 @@ function RTS:OnGameplayStart()
         self.ObserverHomeOrientation = observer.Orientation:copy()
     end
     self:SetupCamera()
-    -- BuildShipCostMap/BuildProductionCatalog are no longer called here: the
-    -- warmup prices one roster class per frame and builds the catalog when it
-    -- finishes. Calling them synchronously would page all 63 POFs in this frame.
-    self:BeginRosterModelWarmup()
     self:InitializeSetupHold()
     self:RegisterCrewProjectileEvidence()
     self:DisarmObserverWeapons()
     if shipValid(observer) then self:StopPilotAfterburner(observer) end
-    self:StartIntroCinematic()
-    self:CreateSetupBackdrop()
     self:SetMissionFocusPolicy(self:ShouldDisableUnfocusedPause())
     self.LastIncomeTime = mn.getMissionTime()
     self:Log("RTS setup mode enabled; cost map contains " .. tostring(#tb.ShipClasses) .. " loaded classes")
@@ -618,7 +675,7 @@ function RTS:Shutdown()
     self.PossessedSignature=nil
     gr.setCamera(); mn.runSEXP("(reset-time-compression)")
     self.TimeScale=1; self.LastNonZeroTimeScale=1
-    ba.setButtonControlMode(NORMAL_BUTTON_CONTROLS); self.ButtonControlMode=nil
+    ba.setButtonControlMode(BUTTON_CONTROL_NORMAL); self.ButtonControlMode=nil
     if self.ControlInfo~=nil and self.PreviousAllButtonPolling~=nil then self.ControlInfo.AllButtonPolling=self.PreviousAllButtonPolling end
     self.PreviousAllButtonPolling=nil
     if self.PreviousMouseControl~=nil then io.MouseControlStatus=self.PreviousMouseControl end
@@ -678,11 +735,17 @@ end
 
 function RTS:OnFrame()
     if not self.Enabled then return end
+    -- The engine merges new objects into its live list between frames.
+    if self.AsteroidFieldCleanupPending then
+        self.AsteroidFieldCleanupPending=nil
+        mn.runSEXP("(config-asteroid-field 0)")
+    end
     self:EnforceCursorState()
     local dt = ba.getRealFrametime()
     local now = mn.getMissionTime()
     self.UIClock = (self.UIClock or 0) + math.max(0, tonumber(dt) or 0)
     self:InvalidateShipList()
+    if self.Sandbox then self:UpdateSandbox(dt,now); return end
     if not self.SetupActive and not self.PostBattleActive then self:ObserveStationBeamHits(now) end
     self:StabilizeDyingStations()
     if self.CinematicActive then
@@ -692,7 +755,18 @@ function RTS:OnFrame()
         return
     end
 
-    if self.SetupActive then self:ProcessRosterModelWarmup() end
+    if self.ScenarioStartQueued then
+        local warmup=self.RosterModelWarmup
+        if warmup.presented and not self.ExitMenuActive then
+            if warmup.done then
+                self.ScenarioStartQueued=nil
+                self:LaunchScenario()
+            else
+                self:ProcessRosterModelWarmup()
+            end
+        end
+        return
+    end
 
     if self.PossessedSignature ~= nil then
         self:UpdatePilotMode(dt)
@@ -705,7 +779,7 @@ function RTS:OnFrame()
         self:SetRTSInputMode()
         self:DisarmObserverWeapons()
         local followed = self:FindShipBySignature(self.FollowSignature)
-        if not shipValid(followed) then self:ExitFollowMode("Follow target lost") else self:UpdateFollowCamera(followed) end
+        if not self:IsSelectableShip(followed) then self:ExitFollowMode("Follow target lost") else self:UpdateFollowCamera(followed) end
     else
         gr.setCamera(self.Camera)
         self:SetRTSInputMode()
@@ -731,6 +805,7 @@ function RTS:OnFrame()
     if not self.SetupActive and self.ScenarioStartTime ~= nil then self:UpdateSubsystemRegen(now) end
     self:UpdateMoveFacings()
     self:ReconcileMoveOrders(now)
+    self:UpdateLostAttackContacts()
     self:UpdateAttackFormations(now)
     self:UpdateAIPursuitGoals(now)
     self:UpdateAIStrategicObjectives(now)
@@ -789,7 +864,7 @@ function RTS:ResolveKillRewardShip(killer)
 end
 
 function RTS:OnShipDeath(ship,killer)
-    if not self.Enabled or not shipValid(ship) then return end
+    if not self.Enabled or self.Sandbox or not shipValid(ship) then return end
     local deadSignature=ship:getSignature()
     self.BountyProcessed=self.BountyProcessed or {}
     if self.BountyProcessed[deadSignature] then return end
@@ -912,6 +987,7 @@ function RTS:OnShipDeath(ship,killer)
 end
 
 function RTS:OnWaypointsDone(ship)
+    if self.Sandbox then self:OnSandboxWaypointsDone(ship); return end
     if self:IsShipWithdrawing(ship) then return end
     if shipValid(ship) and self.FleetServices and self.FleetServices[ship:getSignature()] then return end
     if not self.Enabled or not self:IsFriendly(ship) then return end
@@ -948,6 +1024,8 @@ function RTS:OnWaypointsDone(ship)
         return
     end
     if order==nil then
+        local state=self.AIOrderState[sig]
+        if state and state.mission=="RECON" then return end
         if self.AutoPlayerMode then self:AssignAIStrategicOrder(ship,"BLUE",true)
         elseif self.GlobalPolicy=="RETREAT" then self:HoldShip(ship,self.Config.Policy.Priority or .65); self.PolicyApplied[sig]="RETREAT" end
     end

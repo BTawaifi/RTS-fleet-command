@@ -87,6 +87,42 @@ function RTS:MirrorPilotTelemetryToObserver(ship, observer)
     if objectValid(target) then observer.Target = target else observer.Target = nil end
 end
 
+function RTS:FirePilotPrimary(ship,observer)
+    if ship:getFlag("primaries-locked") then return end
+    local primary=ship.PrimaryBanks
+    if #primary==0 then return end
+    for i=1,#primary do
+        local bank=primary[i]
+        local weapon=bank.WeaponClass
+        if (primary.Linked or bank.Armed) and objectValid(weapon) and weapon:isBeam() then
+            ship:firePrimary()
+            return
+        end
+    end
+
+    -- Use the native player object so FSO applies its cockpit muzzle-flash rules.
+    -- The observer shares the real hull's model, pose, loadout and shot timing.
+    observer.Position=copyVec(ship.Position)
+    observer.Orientation=ship.Orientation:copy()
+    observer.Physics.Velocity=ship.Physics.Velocity
+    observer.PrimaryBanks=primary
+    observer.PrimaryBanks.Linked=primary.Linked
+    for i=1,#ship do
+        local source=ship[i]
+        if objectValid(source) and string.find(string.lower(source.CanonicalName or ""),"weapon",1,true) then
+            local target=observer[i]
+            if objectValid(target) and target.CanonicalName==source.CanonicalName
+                and target.HitpointsLeft~=source.HitpointsLeft then
+                target.HitpointsLeft=math.max(0,source.HitpointsLeft)
+            end
+        end
+    end
+    observer:setFlag(false,"primaries-locked")
+    observer:firePrimary()
+    observer:setFlag(true,"primaries-locked")
+    ship.PrimaryBanks=observer.PrimaryBanks
+end
+
 function RTS:RestoreObserverClass()
     local observer = self:GetObserver()
     if not shipValid(observer) then return end

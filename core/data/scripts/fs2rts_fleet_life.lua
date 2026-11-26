@@ -453,10 +453,6 @@ function R:UpdateFleetLife(now)
             local r=self:GetUnitHistory(ship) or self:RecordShipCreated(ship)
             if r and r.fate=='PRESENT' then
                 local hp=ship.HitpointsLeft/math.max(1,ship.HitpointsMax); r.lowestHull=math.min(r.lowestHull,hp)
-                if r.faction=='BLUE' and hp<=(self.Config.Station.FleetService.AutoHull or .35)
-                    and not r.criticalNotice and (self.UserOrders[r.signature] or self.PossessedSignature==r.signature) then
-                    r.criticalNotice=true; self.FleetRecoveryNotice={id=r.id,untilTime=self:UINow()+10}
-                end
             end
             local w=self.Withdrawals and self.Withdrawals[ship:getSignature()]
             if w and w.destination and not w.departureStarted then
@@ -504,6 +500,7 @@ function R:UpdatePassageInterception()
                     if alive(candidate) then
                         local withdrawal=self.Withdrawals and self.Withdrawals[candidate:getSignature()]
                         if withdrawal and withdrawal.inCorridor and self:CanAutoEngage(ship,candidate)
+                            and (not self.FogOfWarActive or self:IsContactVisible(self:GetFactionKey(ship),candidate))
                             and passageWeaponCanReach(self,ship,candidate) then
                             local distance=ship.Position:getDistance(candidate.Position)
                             if distance<bestDistance then target,bestDistance=candidate,distance end
@@ -515,7 +512,9 @@ function R:UpdatePassageInterception()
 
             local withdrawal=valid(target) and self.Withdrawals and self.Withdrawals[target:getSignature()]
             local permitted=withdrawal and withdrawal.inCorridor and self:AreEnemies(ship,target)
-                and (explicit or self:CanAutoEngage(ship,target)) and passageWeaponCanReach(self,ship,target)
+                and (explicit or self:CanAutoEngage(ship,target))
+                and (not self.FogOfWarActive or self:IsContactVisible(self:GetFactionKey(ship),target))
+                and passageWeaponCanReach(self,ship,target)
             local owned=self.PassageTurretOverrides[sig]
             if permitted then
                 local automatic=autoAcquired or (owned and owned.automatic and order==nil and ai==nil)
@@ -552,7 +551,8 @@ function R:FindDefeatedFleetTarget(ship,kind)
     local canHitBase=self:CanDamageBase(ship)
     local best,bestRank,bestDistance=nil,math.huge,math.huge
     for _,candidate in ipairs(self:GetShipList()) do
-        if alive(candidate) and candidate~=ship and self:CanAutoEngage(ship,candidate) then
+        if alive(candidate) and candidate~=ship and self:CanAutoEngage(ship,candidate)
+            and (not self.FogOfWarActive or self:IsContactVisible(self:GetFactionKey(ship),candidate)) then
             local faction=self:GetFactionKey(candidate)
             local station=self:IsCommandStation(candidate)
             if not station or canHitBase then
@@ -588,7 +588,10 @@ function R:UpdateDefeatedFleetExtraction(now)
                         and (role=='escort' or role=='fighter' or role=='capital') then
                         local distance=math.huge
                         for _,enemy in ipairs(self:GetShipList()) do
-                            if alive(enemy) and self:CanAutoEngage(ship,enemy) then distance=math.min(distance,ship.Position:getDistance(enemy.Position)) end
+                            if alive(enemy) and self:CanAutoEngage(ship,enemy)
+                                and (not self.FogOfWarActive or self:IsContactVisible(kind,enemy)) then
+                                distance=math.min(distance,ship.Position:getDistance(enemy.Position))
+                            end
                         end
                         local benefit=0
                         for _,other in ipairs(ships) do if other~=ship then benefit=benefit+self:GetCrewExposureEstimate(other) end end
@@ -638,6 +641,7 @@ function R:UpdateDefeatedFleetExtraction(now)
                         local killer=self.FactionDefeatedBy and self.FactionDefeatedBy[kind]
                         for _,enemy in ipairs(self:GetShipList()) do
                             if alive(enemy) and self:CanAutoEngage(ship,enemy)
+                                and (not self.FogOfWarActive or self:IsContactVisible(kind,enemy))
                                 and (not self:IsCommandStation(enemy) or self:CanDamageBase(ship)) then
                                 local d=guard.point:getDistance(enemy.Position)
                                 local candidateRank=(killer and self:GetFactionKey(enemy)==killer) and 0 or 1
@@ -705,15 +709,21 @@ function R:HandleFleetLifeClick(x,y)
         for id,rect in pairs(self.EnvironmentButtonRects or {}) do
             if self:PointInside(rect,x,y) then
                 if id=='close' then self.EnvironmentPicker=false; return true end
+                if id=='fog' and self.SetupActive then self.SetupFogOfWar=not self.SetupFogOfWar; return true end
+                if id=='asteroids' and self.SetupActive then self.SetupAsteroids=not self.SetupAsteroids; return true end
                 local kind,action=id:match('^(%a+)_(%a+)$')
                 if kind then
                     local music=kind=='music'
                     local list,selected
                     if music then list,selected=self.Config.Music.Tracks,self.EnvironmentMusicIndex
-                    else list,selected=self.Config.Environment.NebulaBackdrops,self.EnvironmentBackdropIndex end
-                    local choice=action=='random' and 'RANDOM' or (((selected or 1)-1+(action=='prev' and -1 or 1))%#list+1)
+                    elseif self:CanPickNebulaBackdrop() then
+                        list=self.Config.Environment.NebulaBackdrops
+                        selected=tonumber(self.SetupActive and self.SetupBackdropChoice or self.EnvironmentBackdropIndex)
+                    else return true end
+                    local choice=action=='off' and 'OFF' or action=='random' and 'RANDOM' or (((selected or 1)-1+(action=='prev' and -1 or 1))%#list+1)
                     if music then self.SetupMusicChoice=choice; if ad and ad.playMusic then self:SetEnvironmentMusic(choice) end
-                    else self:SetNebulaBackdrop(choice); self.SetupBackdropChoice=self.EnvironmentBackdropIndex or choice end
+                    elseif self.SetupActive then self.SetupBackdropChoice=choice
+                    elseif self:SetNebulaBackdrop(choice) then self.SetupBackdropChoice=choice end
                 end
                 return true
             end
