@@ -7,32 +7,73 @@ local function validElement(element)
     return ok and valid == true
 end
 
-function RTS:SetEnvironmentMusic(choice, silent)
-    local config = self.Config.Music or {}
-    local tracks = config.Tracks or {}
-    if config.Enabled == false or #tracks == 0 then return false end
-    local index = choice == "RANDOM" and math.random(#tracks) or tonumber(choice)
-    if type(index) ~= "number" or index ~= math.floor(index) or not tracks[index] then return false end
-    if ad == nil then return false end
+-- Own generator for the Random pick: nothing in the mod seeds math.random, so it can hand out the same
+-- sequence on every launch. MINSTD, seeded from the clock.
+local musicSeed
+local function nextMusicRandom(limit)
+    if not musicSeed then
+        musicSeed = (os.time() * 1000 + math.floor(os.clock() * 1000)) % 2147483646 + 1
+        for _ = 1, 8 do musicSeed = (musicSeed * 48271) % 2147483647 end
+    end
+    musicSeed = (musicSeed * 48271) % 2147483647
+    return musicSeed % limit + 1
+end
 
+-- Every track in random order, leaving out the one already playing so Random always changes the music.
+local function shuffledTracks(count, playing)
+    local order = {}
+    for index = 1, count do
+        if index ~= playing or count == 1 then order[#order + 1] = index end
+    end
+    for i = #order, 2, -1 do
+        local j = nextMusicRandom(i)
+        order[i], order[j] = order[j], order[i]
+    end
+    return order
+end
+
+local function startTrack(self, tracks, index)
     local filename = tracks[index].file
     if tracks[index].mediavps and cf and cf.fileExists
         and cf.fileExists(tracks[index].mediavps, "", true) then
         filename = tracks[index].mediavps
     end
     local ok, handle = pcall(function() return ad.playMusic(filename, 1, true) end)
-    if not ok or type(handle) ~= "number" or handle < 0 then
-        if not silent then self:SetStatus("Could not load music: " .. tracks[index].label, 2) end
-        return false
-    end
+    if not ok or type(handle) ~= "number" or handle < 0 then return false end
 
     local previous = self.EnvironmentMusicHandle
     if type(previous) == "number" and previous >= 0 then pcall(function() ad.stopMusic(previous, true) end) end
-    ad.pauseMusic(handle,self.MusicMuted==true)
+    ad.pauseMusic(handle, self.MusicMuted == true)
     self.EnvironmentMusicHandle = handle
     self.EnvironmentMusicIndex = index
-    if not silent then self:SetStatus("MUSIC: " .. tracks[index].label, 2) end
     return true
+end
+
+function RTS:SetEnvironmentMusic(choice, silent)
+    local config = self.Config.Music or {}
+    local tracks = config.Tracks or {}
+    if config.Enabled == false or #tracks == 0 then return false end
+    local candidates
+    if choice == "RANDOM" then
+        candidates = shuffledTracks(#tracks, self.EnvironmentMusicIndex)
+    else
+        local index = tonumber(choice)
+        if type(index) ~= "number" or index ~= math.floor(index) or not tracks[index] then return false end
+        candidates = { index }
+    end
+    if ad == nil then return false end
+
+    -- A Random pick that cannot load moves on to the next track instead of leaving the scene silent.
+    local lastTried
+    for _, index in ipairs(candidates) do
+        lastTried = index
+        if startTrack(self, tracks, index) then
+            if not silent then self:SetStatus("MUSIC: " .. tracks[index].label, 2) end
+            return true
+        end
+    end
+    if not silent then self:SetStatus("Could not load music: " .. tracks[lastTried].label, 2) end
+    return false
 end
 
 function RTS:SetEnvironmentMusicMuted(muted)
