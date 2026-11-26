@@ -345,7 +345,7 @@ function RTS:DrawSandbox()
         speedX,speedY=x+360,y+54
         if self.BattleCamActive then self:DrawBattleCamOverlay(sw,sh); return end
         self.HealthButtonRect=nil
-        if self.FreeCamActive then state.speedMenu=false; return end
+        if self.FreeCamActive then state.speedMenu=false; self:DrawSandboxHealth(sw,sh); return end
         if not state.mapView then self:DrawSandboxHealth(sw,sh) end
         gr.setColor(3,12,21,225); gr.drawRectangle(x,y,x+560,y+85,true)
         gr.setColor(224,243,255,255)
